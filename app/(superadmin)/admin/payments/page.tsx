@@ -1,4 +1,4 @@
-import { DollarSign, ArrowLeft } from 'lucide-react'
+import { IndianRupee, ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import Link from 'next/link'
 import { getAllPayments } from './actions'
@@ -25,7 +25,7 @@ export default async function PaymentsManagementPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800">
                 <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-2xl bg-linear-to-tr from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20 shrink-0">
-                        <DollarSign className="h-6 w-6" />
+                        <IndianRupee className="h-6 w-6" />
                     </div>
                     <div>
                         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">

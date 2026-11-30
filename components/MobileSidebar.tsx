@@ -5,7 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { LayoutDashboard, FileText, Users, Bell, Settings, User, Menu, X, Bot, UserCog, Package, Receipt, Sparkles, BookOpen, MoreHorizontal, ShoppingBag, DollarSign, Building2, CalendarDays, CalendarOff, Briefcase, UserPlus, Mail, Video, ShieldCheck, Barcode, Zap, Hotel, Palette } from "lucide-react"
+import { LayoutDashboard, FileText, Users, Bell, Settings, User, Menu, X, Bot, UserCog, Package, Receipt, Sparkles, BookOpen, MoreHorizontal, ShoppingBag, IndianRupee, Building2, CalendarDays, CalendarOff, Briefcase, UserPlus, Mail, Video, ShieldCheck, Barcode, Zap, Hotel, Palette } from "lucide-react"
 import { SignOutButton } from "./SignOutButton"
 import { PlanBanner } from "./PlanBanner"
 import { getMyCAProfile } from "@/lib/ca-profile-actions"
@@ -134,7 +134,7 @@ export function MobileSidebar() {
                     label: 'Proposals & RFPs',
                     icon: FileText,
                     href: '/proposals',
-                    color: "text-purple-600",
+                    color: "text-blue-600",
                     badge: 'AI'
                 },
                 ...(isPosSupported(businessProfile.businessType) ? [{
@@ -179,7 +179,7 @@ export function MobileSidebar() {
                     label: 'Expenses',
                     icon: Receipt,
                     href: '/expenses',
-                    color: "text-slate-705"
+                    color: "text-slate-700"
                 }
             ]
         },
@@ -225,7 +225,7 @@ export function MobileSidebar() {
                 },
                 {
                     label: 'Payroll & Salaries',
-                    icon: DollarSign,
+                    icon: IndianRupee,
                     href: '/payroll',
                     color: "text-blue-600"
                 },
@@ -315,7 +315,7 @@ export function MobileSidebar() {
     return (
         <>
             {/* Mobile Header */}
-            <div className="md:hidden fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+            <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
                 <Link href="/dashboard" className="flex items-center gap-2">
                     <div className="relative w-8 h-8">
                         <Image 
@@ -343,7 +343,7 @@ export function MobileSidebar() {
             {/* Backdrop */}
             {isOpen && (
                 <div 
-                    className="md:hidden fixed inset-0 bg-black/40 z-40 backdrop-blur-xs"
+                    className="lg:hidden fixed inset-0 bg-black/40 z-40 backdrop-blur-xs"
                     onClick={closeSidebar}
                 />
             )}
@@ -351,7 +351,7 @@ export function MobileSidebar() {
             {/* Mobile Drawer Sidebar */}
             <div
                 className={cn(
-                    "md:hidden fixed top-0 left-0 bottom-0 z-50 w-72 bg-white text-slate-955 border-r border-slate-200/80 transform transition-transform duration-300 ease-in-out shadow-2xl",
+                    "lg:hidden fixed top-0 left-0 bottom-0 z-50 w-72 bg-white text-slate-955 border-r border-slate-200/80 transform transition-transform duration-300 ease-in-out shadow-2xl",
                     isOpen ? "translate-x-0" : "-translate-x-full"
                 )}
             >
@@ -425,7 +425,7 @@ export function MobileSidebar() {
             </div>
 
             {/* Bottom Mobile App Navigation */}
-            <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-slate-200/80 bg-white/95 backdrop-blur shadow-lg">
+            <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-slate-200/80 bg-white/95 backdrop-blur shadow-lg">
                 <div className="grid grid-cols-5 gap-1 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
                     {mobileTabs.map((tab) => {
                         const active = isActive(tab.href)

@@ -1,6 +1,6 @@
-import { BarChart3, Building2, TrendingUp, Users, Download, Monitor, Apple, ShieldCheck, Clock } from 'lucide-react'
+import { BarChart3, Building2, TrendingUp, Users, Download, Monitor, Apple, ShieldCheck, Clock, Award, Briefcase, IndianRupee } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
-import { getBusinessTypeAnalytics } from './actions'
+import { getBusinessTypeAnalytics, getCAPartnerAnalytics } from './actions'
 import { getBridgeDownloadMetrics } from '@/lib/bridge-download-actions'
 import Link from 'next/link'
 
@@ -19,9 +19,10 @@ const BUSINESS_TYPE_LABELS: Record<string, string> = {
 }
 
 export default async function AnalyticsPage() {
-    const [analytics, bridgeMetrics] = await Promise.all([
+    const [analytics, bridgeMetrics, caAnalytics] = await Promise.all([
         getBusinessTypeAnalytics(),
-        getBridgeDownloadMetrics()
+        getBridgeDownloadMetrics(),
+        getCAPartnerAnalytics()
     ])
     
     const totalUsers = analytics.reduce((sum, item) => sum + item.total_users, 0)
@@ -81,7 +82,7 @@ export default async function AnalyticsPage() {
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Conversion Rate</CardTitle>
-                            <Building2 className="h-4 w-4 text-purple-600" />
+                            <Building2 className="h-4 w-4 text-blue-600" />
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">{conversionRate}%</div>
@@ -220,7 +221,7 @@ export default async function AnalyticsPage() {
                                                 </div>
                                                 <div>
                                                     <div className="text-sm text-gray-500">Paying</div>
-                                                    <div className="text-lg font-semibold text-purple-600">{item.paying_users}</div>
+                                                    <div className="text-lg font-semibold text-blue-600">{item.paying_users}</div>
                                                 </div>
                                                 <div>
                                                     <div className="text-sm text-gray-500">Conversion</div>
@@ -240,6 +241,105 @@ export default async function AnalyticsPage() {
                                         </div>
                                     )
                                 })}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* CA Partner & Marketplace Revenue Analytics */}
+                <Card className="border-blue-200 dark:border-blue-900 shadow-sm">
+                    <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50/40 dark:from-slate-900 dark:to-slate-800 rounded-t-lg">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <CardTitle className="flex items-center gap-2 text-xl text-blue-950 dark:text-blue-100">
+                                    <Briefcase className="h-5 w-5 text-blue-600" />
+                                    Chartered Accountant (CA) Partner & Revenue Analytics
+                                </CardTitle>
+                                <CardDescription className="text-slate-600 dark:text-slate-400">
+                                    Track chartered accountants, client audits, platform billing, and referral commissions
+                                </CardDescription>
+                            </div>
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                                <Award className="w-3.5 h-3.5" />
+                                {caAnalytics.verifiedCAs} Verified ICAI Partners
+                            </span>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="pt-6 space-y-6">
+                        {/* Partner KPIs */}
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Registered CAs</p>
+                                <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">{caAnalytics.totalCAs}</p>
+                                <p className="text-xs text-emerald-600 mt-0.5">{caAnalytics.verifiedCAs} verified</p>
+                            </div>
+                            <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Clients Audited</p>
+                                <p className="text-2xl font-bold text-blue-600 mt-1">{caAnalytics.totalClientsAudited}</p>
+                                <p className="text-xs text-slate-500 mt-0.5">Active businesses linked</p>
+                            </div>
+                            <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Partner GMV / Billing</p>
+                                <p className="text-2xl font-bold text-emerald-600 mt-1">₹{caAnalytics.totalGMV.toLocaleString('en-IN')}</p>
+                                <p className="text-xs text-slate-500 mt-0.5">Gross client engagements</p>
+                            </div>
+                            <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Commission Pool (15%)</p>
+                                <p className="text-2xl font-bold text-amber-600 mt-1">₹{caAnalytics.totalCommissionPool.toLocaleString('en-IN')}</p>
+                                <p className="text-xs text-slate-500 mt-0.5">Earned partner incentives</p>
+                            </div>
+                        </div>
+
+                        {/* Partner Performance Table */}
+                        {caAnalytics.partners.length === 0 ? (
+                            <div className="text-center py-8 text-sm text-slate-500">
+                                No chartered accountants registered yet.
+                            </div>
+                        ) : (
+                            <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="bg-slate-100 dark:bg-slate-800/80 text-xs text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider">
+                                        <tr>
+                                            <th className="py-3 px-4">CA / Firm Name</th>
+                                            <th className="py-3 px-4">Location</th>
+                                            <th className="py-3 px-4">Status</th>
+                                            <th className="py-3 px-4 text-center">Active Clients</th>
+                                            <th className="py-3 px-4 text-right">Revenue Brought In</th>
+                                            <th className="py-3 px-4 text-right">Commission</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                                        {caAnalytics.partners.map((partner) => (
+                                            <tr key={partner.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
+                                                <td className="py-3 px-4">
+                                                    <div className="font-medium text-slate-900 dark:text-slate-100">{partner.fullName}</div>
+                                                    <div className="text-xs text-slate-500">{partner.firmName} • {partner.email}</div>
+                                                </td>
+                                                <td className="py-3 px-4 text-slate-600 dark:text-slate-300 text-xs">
+                                                    {partner.city}, {partner.state}
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
+                                                        partner.verificationStatus === 'verified'
+                                                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                                    }`}>
+                                                        {partner.verificationStatus}
+                                                    </span>
+                                                </td>
+                                                <td className="py-3 px-4 text-center font-semibold text-slate-700 dark:text-slate-300">
+                                                    {partner.activeClients}
+                                                </td>
+                                                <td className="py-3 px-4 text-right font-semibold text-emerald-600">
+                                                    ₹{partner.totalRevenue.toLocaleString('en-IN')}
+                                                </td>
+                                                <td className="py-3 px-4 text-right font-medium text-slate-600 dark:text-slate-400">
+                                                    ₹{partner.commissionEarned.toLocaleString('en-IN')}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
                             </div>
                         )}
                     </CardContent>

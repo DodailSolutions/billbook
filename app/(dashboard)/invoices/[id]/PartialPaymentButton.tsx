@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
-import { DollarSign } from 'lucide-react'
+import { IndianRupee } from 'lucide-react'
 
 interface PartialPaymentButtonProps {
     invoiceId: string
@@ -88,7 +88,7 @@ export function PartialPaymentButton({
     if (!isOpen) {
         return (
             <Button onClick={() => setIsOpen(true)} variant="outline" className="gap-2">
-                <DollarSign className="h-4 w-4" />
+                <IndianRupee className="h-4 w-4" />
                 Record Payment
             </Button>
         )

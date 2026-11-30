@@ -13,7 +13,7 @@ import { DeliveryTrackerView } from "./DeliveryTrackerView"
 import { Button } from "@/components/ui/Button"
 import { Card, CardContent } from "@/components/ui/Card"
 import { 
-    Plus, Sparkles, TrendingUp, DollarSign, Award, Target, 
+    Plus, Sparkles, TrendingUp, IndianRupee, Award, Target, 
     LayoutGrid, Clock, Users, FileSpreadsheet, Download, RefreshCw, Rocket
 } from "lucide-react"
 
@@ -176,7 +176,7 @@ export default function CRMPage() {
                                 <p className="text-[11px] text-indigo-600 font-medium mt-0.5">Across all active stages</p>
                             </div>
                             <div className="p-3 bg-indigo-50 text-indigo-600 rounded-2xl">
-                                <DollarSign className="h-5 w-5 sm:h-6 sm:w-6" />
+                                <IndianRupee className="h-5 w-5 sm:h-6 sm:w-6" />
                             </div>
                         </CardContent>
                     </Card>

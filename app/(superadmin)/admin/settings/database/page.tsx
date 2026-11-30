@@ -160,7 +160,7 @@ export default function DatabaseSettingsPage() {
                 <h3 className="text-xl font-bold text-slate-900 mt-1">Daily UTC</h3>
                 <p className="text-[11px] text-slate-500 mt-0.5">7-day retention active</p>
               </div>
-              <div className="p-3 bg-purple-50 text-purple-600 rounded-2xl">
+              <div className="p-3 bg-blue-50 text-blue-600 rounded-2xl">
                 <ShieldCheck className="h-5 w-5" />
               </div>
             </CardContent>

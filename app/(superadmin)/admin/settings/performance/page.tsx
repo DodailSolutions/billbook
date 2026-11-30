@@ -57,7 +57,7 @@ export default function PerformanceSettingsPage() {
               <span className="text-sm font-medium text-slate-500">System Performance</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-400">
+              <div className="p-2.5 rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400">
                 <Zap className="h-6 w-6" />
               </div>
               System Performance &amp; Caching
@@ -134,10 +134,10 @@ export default function PerformanceSettingsPage() {
             <CardContent className="p-4 flex items-center justify-between">
               <div>
                 <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Supabase Query Timeout</p>
-                <h3 className="text-xl font-bold text-purple-600 mt-1">2.5s</h3>
+                <h3 className="text-xl font-bold text-blue-600 mt-1">2.5s</h3>
                 <p className="text-[11px] text-slate-500 mt-0.5">Fail-open safety threshold</p>
               </div>
-              <div className="p-3 bg-purple-50 text-purple-600 rounded-2xl">
+              <div className="p-3 bg-blue-50 text-blue-600 rounded-2xl">
                 <Zap className="h-5 w-5" />
               </div>
             </CardContent>
@@ -176,7 +176,7 @@ export default function PerformanceSettingsPage() {
           <Card className="border-slate-200 shadow-sm bg-white">
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
-                <Sliders className="h-5 w-5 text-purple-600" />
+                <Sliders className="h-5 w-5 text-blue-600" />
                 Optimization Parameters
               </CardTitle>
               <CardDescription>
@@ -191,7 +191,7 @@ export default function PerformanceSettingsPage() {
                 <select
                   value={queryTimeoutMs}
                   onChange={(e) => setQueryTimeoutMs(e.target.value)}
-                  className="w-full rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  className="w-full rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="1500">1.5 Seconds (High Snappiness)</option>
                   <option value="2500">2.5 Seconds (Recommended Balanced)</option>
@@ -206,7 +206,7 @@ export default function PerformanceSettingsPage() {
                 <select
                   value={imageCompressionQuality}
                   onChange={(e) => setImageCompressionQuality(e.target.value)}
-                  className="w-full rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  className="w-full rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="65">65% Quality (Maximum Speed &lt;20KB)</option>
                   <option value="75">75% Quality (Recommended Standard)</option>
@@ -218,7 +218,7 @@ export default function PerformanceSettingsPage() {
                 <Button
                   onClick={handleSaveConfig}
                   disabled={isSaving}
-                  className="w-full gap-2 bg-purple-600 hover:bg-purple-700 text-white text-xs"
+                  className="w-full gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs"
                 >
                   <Save className="h-4 w-4" />
                   {isSaving ? 'Saving...' : 'Save Performance Config'}

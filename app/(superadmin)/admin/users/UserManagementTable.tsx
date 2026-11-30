@@ -201,7 +201,7 @@ export default function UserManagementTable({
             case 'super_admin':
                 return {
                     label: 'Super Admin',
-                    className: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
+                    className: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
                 }
             case 'admin':
                 return {
@@ -621,11 +621,11 @@ export default function UserManagementTable({
                                                             })
                                                         }}
                                                         title="Click to switch business category/vertical"
-                                                        className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-purple-400 dark:hover:border-purple-600 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-all cursor-pointer text-left"
+                                                        className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 transition-all cursor-pointer text-left"
                                                     >
                                                         <span className="text-sm">{vert?.icon || '🏢'}</span>
                                                         <span>{vert?.name || rawType}</span>
-                                                        <Edit className="h-3 w-3 text-slate-400 group-hover:text-purple-600 transition-colors ml-0.5 opacity-60 group-hover:opacity-100" />
+                                                        <Edit className="h-3 w-3 text-slate-400 group-hover:text-blue-600 transition-colors ml-0.5 opacity-60 group-hover:opacity-100" />
                                                     </button>
                                                 )
                                             })()}
@@ -782,9 +782,9 @@ export default function UserManagementTable({
                                                                 })
                                                                 setSelectedUserMenu(null)
                                                             }}
-                                                            className="w-full px-3 py-2 text-xs text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 flex items-center gap-2 transition-colors font-medium"
+                                                            className="w-full px-3 py-2 text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 flex items-center gap-2 transition-colors font-medium"
                                                         >
-                                                            <Building2 className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
+                                                            <Building2 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                                                             <span>Switch Industry Vertical</span>
                                                         </button>
 

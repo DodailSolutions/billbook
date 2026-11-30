@@ -450,7 +450,7 @@ export default function RefundsTable({ refunds }: RefundsTableProps) {
                         </div>
                         <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
                             <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-1">
-                                <FileText className="h-4 w-4 text-purple-600" />
+                                <FileText className="h-4 w-4 text-blue-600" />
                                 Automatic Accounting
                             </h4>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">

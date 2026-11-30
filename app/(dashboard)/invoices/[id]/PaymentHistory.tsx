@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
-import { DollarSign, Calendar, FileText, Pencil, Check, X, Trash2, Loader2 } from 'lucide-react'
+import { IndianRupee, Calendar, FileText, Pencil, Check, X, Trash2, Loader2 } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 
 interface Payment {
@@ -152,7 +152,7 @@ export function PaymentHistory({ invoiceId }: PaymentHistoryProps) {
             <Card>
                 <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2">
-                        <DollarSign className="h-5 w-5" />
+                        <IndianRupee className="h-5 w-5" />
                         Payment History
                     </CardTitle>
                 </CardHeader>
@@ -168,7 +168,7 @@ export function PaymentHistory({ invoiceId }: PaymentHistoryProps) {
             <Card>
                 <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2">
-                        <DollarSign className="h-5 w-5" />
+                        <IndianRupee className="h-5 w-5" />
                         Payment History
                     </CardTitle>
                 </CardHeader>
@@ -189,7 +189,7 @@ export function PaymentHistory({ invoiceId }: PaymentHistoryProps) {
         <Card>
             <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                    <DollarSign className="h-5 w-5 text-green-600" />
+                    <IndianRupee className="h-5 w-5 text-green-600" />
                     Payment History
                     <span className="ml-auto text-base font-normal text-muted-foreground">
                         {payments.length} payment{payments.length !== 1 ? 's' : ''}
@@ -204,7 +204,7 @@ export function PaymentHistory({ invoiceId }: PaymentHistoryProps) {
                             className="flex items-start gap-3 p-4 bg-green-50 dark:bg-green-900/10 border border-green-200 dark:border-green-800 rounded-lg"
                         >
                             <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                                <DollarSign className="h-5 w-5 text-green-600" />
+                                <IndianRupee className="h-5 w-5 text-green-600" />
                             </div>
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between gap-2 mb-1">

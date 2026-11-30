@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import {
-  DollarSign,
+  IndianRupee,
   TrendingUp,
   Percent,
   Sliders,
@@ -117,7 +117,7 @@ export default function EmployeeCommissionsPage() {
             <span className="text-xs text-gray-400">• IT, Software & Marketing Commissions</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 flex items-center gap-2">
-            <DollarSign className="w-7 h-7 text-emerald-600" />
+            <IndianRupee className="w-7 h-7 text-emerald-600" />
             <span>My Commissions & Compensation Calculator</span>
           </h1>
           <p className="text-xs sm:text-sm text-gray-500 mt-1">

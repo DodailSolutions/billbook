@@ -64,8 +64,8 @@ const TOUR_STEPS: TourStep[] = [
         targetSelector: '[data-tour="global-search"]',
         position: 'bottom',
         icon: Search,
-        iconBg: 'bg-purple-50 dark:bg-purple-950/50 border-purple-100 dark:border-purple-900/40',
-        iconColor: 'text-purple-600 dark:text-purple-400'
+        iconBg: 'bg-blue-50 dark:bg-blue-950/50 border-blue-100 dark:border-blue-900/40',
+        iconColor: 'text-blue-600 dark:text-blue-400'
     },
     {
         id: 'vertical_adaptation',
@@ -94,8 +94,8 @@ const TOUR_STEPS: TourStep[] = [
         targetSelector: '[data-tour="support-chatbot"]',
         position: 'top',
         icon: Sparkles,
-        iconBg: 'bg-linear-to-tr from-pink-50 to-purple-50 dark:from-pink-950/50 dark:to-purple-950/50 border-purple-100 dark:border-purple-900/40',
-        iconColor: 'text-purple-600 dark:text-purple-400'
+        iconBg: 'bg-linear-to-tr from-pink-50 to-blue-50 dark:from-pink-950/50 dark:to-blue-950/50 border-blue-100 dark:border-blue-900/40',
+        iconColor: 'text-blue-600 dark:text-blue-400'
     }
 ]
 
@@ -320,7 +320,7 @@ export function FirstTimeOnboardingTour() {
             {/* Glowing target border outline */}
             {targetRect && (
                 <div
-                    className="fixed rounded-xl border-2 border-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.4)] pointer-events-none transition-all duration-300"
+                    className="fixed rounded-xl border-2 border-blue-500 shadow-[0_0_20px_rgba(168,85,247,0.4)] pointer-events-none transition-all duration-300"
                     style={{
                         top: `${targetRect.top - 6}px`,
                         left: `${targetRect.left - 6}px`,
@@ -396,7 +396,7 @@ export function FirstTimeOnboardingTour() {
                         <button
                             type="button"
                             onClick={handleNext}
-                            className="bg-linear-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                            className="bg-linear-to-r from-blue-600 to-pink-600 hover:from-blue-700 hover:to-pink-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer flex items-center gap-1 active:scale-95"
                         >
                             <span>{currentStepIndex === totalSteps - 1 ? 'Get Started' : 'Next'}</span>
                             {currentStepIndex === totalSteps - 1 ? (

@@ -1145,8 +1145,8 @@ function numberToWords(num: number): string {
     return str.trim()
 }
 
-export async function generatePayslipPDF(payslip: any): Promise<string> {
-    const settings = await getInvoiceSettings()
+export async function generatePayslipPDF(payslip: any, ownerSettings?: Partial<InvoiceSettings> | null): Promise<string> {
+    const settings = ownerSettings || await getInvoiceSettings()
     
     const primaryColor = settings?.primary_color || '#3B82F6'
     const companyName = settings?.company_name || 'Your Company'

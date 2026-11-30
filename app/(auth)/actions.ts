@@ -61,11 +61,25 @@ export async function login(formData: FormData) {
     
     if (redirectUrl) {
         redirect(redirectUrl)
-    } else if (profile?.role === 'employee') {
+    } else if (profile?.role === 'employee' || data.user.user_metadata?.role === 'employee') {
         redirect('/employee/dashboard')
     } else if (profile?.role === 'hr' || profile?.role === 'hr_executive') {
         redirect('/hr-dashboard')
+    } else if (profile?.role === 'manager') {
+        redirect('/manager-dashboard')
     } else {
+        // Check if the user is linked as an active employee
+        const { data: empProfile } = await supabase
+            .from('employees')
+            .select('id')
+            .eq('employee_user_id', data.user.id)
+            .eq('status', 'active')
+            .maybeSingle()
+
+        if (empProfile) {
+            redirect('/employee/dashboard')
+        }
+
         // Check if the user is a CA
         const { data: caProfile } = await supabase
             .from('ca_professionals')

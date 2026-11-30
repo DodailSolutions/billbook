@@ -5,7 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { LayoutDashboard, FileText, Users, RefreshCw, Bell, Settings, User, Bot, UserCog, FileBarChart, HelpCircle, Briefcase, UserPlus, ChevronLeft, ChevronRight, Package, Receipt, Sparkles, BookOpen, ShoppingBag, DollarSign, Building2, CalendarDays, CalendarOff, Mail, Video, ShieldCheck, Barcode, Zap, Hotel, Palette, Plug } from "lucide-react"
+import { LayoutDashboard, FileText, Users, RefreshCw, Bell, Settings, User, Bot, UserCog, FileBarChart, HelpCircle, Briefcase, UserPlus, ChevronLeft, ChevronRight, Package, Receipt, Sparkles, BookOpen, ShoppingBag, IndianRupee, Building2, CalendarDays, CalendarOff, Mail, Video, ShieldCheck, Barcode, Zap, Hotel, Palette, Plug } from "lucide-react"
 import { SignOutButton } from "./SignOutButton"
 import { PlanBanner } from "./PlanBanner"
 import { getMyCAProfile } from "@/lib/ca-profile-actions"
@@ -124,7 +124,7 @@ export function Sidebar() {
                     label: 'Proposals & RFPs',
                     icon: FileText,
                     href: '/proposals',
-                    color: "text-purple-600",
+                    color: "text-blue-600",
                     badge: 'AI'
                 }] : []),
                 ...(isPosSupported(businessProfile.businessType) ? [{
@@ -222,7 +222,7 @@ export function Sidebar() {
                 },
                 {
                     label: 'Payroll & Salaries',
-                    icon: DollarSign,
+                    icon: IndianRupee,
                     href: '/payroll',
                     color: "text-blue-600"
                 },
@@ -369,13 +369,13 @@ export function Sidebar() {
                     <div className="mx-1 mb-3">
                         <Link
                             href="/admin"
-                            className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-xs font-semibold text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/50 transition-colors shadow-2xs"
+                            className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors shadow-2xs"
                         >
                             <span className="flex items-center gap-1.5">
-                                <ShieldCheck className="w-3.5 h-3.5 text-purple-600" />
+                                <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
                                 Super Admin Console
                             </span>
-                            <span className="text-[10px] font-bold bg-purple-200 dark:bg-purple-900 px-1.5 py-0.5 rounded text-purple-800 dark:text-purple-200">
+                            <span className="text-[10px] font-bold bg-blue-200 dark:bg-blue-900 px-1.5 py-0.5 rounded text-blue-800 dark:text-blue-200">
                                 MASTER
                             </span>
                         </Link>
@@ -476,10 +476,10 @@ export function Sidebar() {
                             window.dispatchEvent(new CustomEvent('billbook:restart-tour'))
                         }
                     }}
-                    className="w-full flex items-center justify-center gap-2 p-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-purple-600 hover:bg-purple-50 transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-center gap-2 p-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
                     title="Take Product Tour"
                 >
-                    <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                    <Sparkles className="w-3.5 h-3.5 text-blue-600" />
                     {!isCollapsed && <span>Take Tour</span>}
                 </button>
                 {!isCollapsed && <PlanBanner />}

@@ -240,21 +240,25 @@ export function calculatePartnerCommission(input: CommissionCalculationInput): C
     basis
   } = input
 
+  const safeBaseSalary = Math.max(0, Number(baseSalary) || 0)
+  const safeDealAmount = Math.max(0, Number(dealOrProjectAmount) || 0)
+  const safePct = Math.min(100, Math.max(0, Number(commissionPercentage) || 0))
+
   let commissionEarned = 0
   let baseSalaryPayable = 0
 
   // 1. Base salary calculation according to frequency
   if (commissionType === 'salary_only' || commissionType === 'hybrid') {
-    baseSalaryPayable = frequency === 'weekly' ? Math.round(baseSalary / 4.33) : baseSalary
+    baseSalaryPayable = frequency === 'weekly' ? Math.round(safeBaseSalary / 4.33) : safeBaseSalary
   }
 
   // 2. Commission calculation
   if (commissionType === 'percentage_only' || commissionType === 'hybrid') {
-    commissionEarned = Math.round(dealOrProjectAmount * (commissionPercentage / 100))
+    commissionEarned = Math.round(safeDealAmount * (safePct / 100))
   }
 
   const totalGrossPayout = baseSalaryPayable + commissionEarned
-  const effectiveRate = dealOrProjectAmount > 0 ? (totalGrossPayout / dealOrProjectAmount) * 100 : 0
+  const effectiveRate = safeDealAmount > 0 ? (totalGrossPayout / safeDealAmount) * 100 : 0
 
   let breakdown = ''
   if (commissionType === 'salary_only') {

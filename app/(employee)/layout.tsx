@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
-import { Home, Plane, FileText, LogOut, Menu, X, DollarSign } from 'lucide-react'
+import { Home, Plane, FileText, LogOut, Menu, X, IndianRupee } from 'lucide-react'
 
 export default function EmployeePortalLayout({
     children,
@@ -69,7 +69,7 @@ export default function EmployeePortalLayout({
         { name: 'Dashboard', href: '/employee/dashboard', icon: Home },
         { name: 'My Leaves', href: '/employee/leaves', icon: Plane },
         { name: 'My Payslips', href: '/employee/payslips', icon: FileText },
-        { name: 'Commissions & Deals', href: '/employee/commissions', icon: DollarSign },
+        { name: 'Commissions & Deals', href: '/employee/commissions', icon: IndianRupee },
     ]
 
     if (loading) {
@@ -86,7 +86,7 @@ export default function EmployeePortalLayout({
     return (
         <div className="h-screen flex overflow-hidden bg-slate-50">
             {/* Desktop Sidebar */}
-            <div className="hidden md:flex md:flex-shrink-0">
+            <div className="hidden lg:flex lg:shrink-0">
                 <div className="flex flex-col w-64 border-r border-slate-200 bg-white">
                     <div className="flex-1 flex flex-col pt-5 pb-4 overflow-y-auto">
                         <Link href="/employee/dashboard" className="flex items-center px-6 mb-8 gap-3 group">
@@ -105,7 +105,7 @@ export default function EmployeePortalLayout({
                         <div className="px-6 mb-6">
                             <div className="p-3 bg-blue-50 rounded-2xl border border-blue-100 flex items-center gap-2.5">
                                 <div className="p-2 bg-blue-600 text-white rounded-lg">
-                                    <DollarSign className="h-4 w-4" />
+                                    <IndianRupee className="h-4 w-4" />
                                 </div>
                                 <div className="overflow-hidden">
                                     <p className="text-[10px] font-bold text-blue-800 uppercase tracking-wider">Employee Portal</p>
@@ -139,7 +139,7 @@ export default function EmployeePortalLayout({
                             onClick={handleSignOut}
                             className="group flex items-center px-4 py-3 text-xs font-bold text-gray-600 hover:bg-rose-50 hover:text-rose-700 rounded-xl transition-all w-full"
                         >
-                            <LogOut className="mr-3 h-5 w-5 shrink-0 text-gray-450 group-hover:text-rose-600" />
+                            <LogOut className="mr-3 h-5 w-5 shrink-0 text-gray-500 group-hover:text-rose-600" />
                             Sign Out
                         </button>
                     </div>
@@ -147,7 +147,7 @@ export default function EmployeePortalLayout({
             </div>
 
             {/* Mobile Navigation */}
-            <div className="md:hidden">
+            <div className="lg:hidden">
                 <div className="fixed top-0 inset-x-0 z-40 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-xs">
                     <div className="flex items-center gap-2">
                         <Image src="/logo-icon.svg" alt="BillBooky Logo" width={28} height={28} />
@@ -190,7 +190,7 @@ export default function EmployeePortalLayout({
                                     onClick={handleSignOut}
                                     className="flex items-center px-4 py-3 text-xs font-bold text-gray-600 hover:bg-rose-50 hover:text-rose-700 rounded-xl w-full"
                                 >
-                                    <LogOut className="mr-3 h-5 w-5 text-gray-450" />
+                                    <LogOut className="mr-3 h-5 w-5 text-gray-500" />
                                     Sign Out
                                 </button>
                             </div>
@@ -201,7 +201,7 @@ export default function EmployeePortalLayout({
 
             {/* Main Content Area */}
             <div className="flex flex-col w-0 flex-1 overflow-hidden">
-                <main className="flex-1 relative z-0 overflow-y-auto focus:outline-none bg-linear-to-br from-slate-50 via-white to-slate-50 pt-16 md:pt-0">
+                <main className="flex-1 relative z-0 overflow-y-auto focus:outline-none bg-linear-to-br from-slate-50 via-white to-slate-50 pt-16 lg:pt-0">
                     <div className="py-6 px-4 sm:px-6 md:px-8 max-w-5xl mx-auto">
                         {children}
                     </div>

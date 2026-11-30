@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { getEmployeePortalData } from '@/lib/payroll-actions'
+import { getEmployeePortalData, getTodayEmployeePunch, recordEmployeePunch } from '@/lib/payroll-actions'
 import { getBusinessProfile } from '@/lib/business-profile-actions'
 import { Employee, EmployeeLeaveBalance } from '@/lib/payroll-types'
 import { Card, CardContent } from '@/components/ui/Card'
@@ -15,7 +15,7 @@ import {
     Briefcase, 
     Landmark, 
     Percent, 
-    DollarSign, 
+    IndianRupee, 
     CheckCircle2, 
     Clock, 
     BookOpen, 
@@ -37,19 +37,30 @@ export default function EmployeeDashboard() {
     const [breakStartTime, setBreakStartTime] = useState<string | null>(null)
     const [checkedOutTime, setCheckedOutTime] = useState<string | null>(null)
     const [workMode, setWorkMode] = useState<'office' | 'wfh'>('office')
+    const [eodSummary, setEodSummary] = useState('')
+    const [punchSyncStatus, setPunchSyncStatus] = useState<string | null>(null)
 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const [data, profile] = await Promise.all([
+                const [data, profile, todayPunch] = await Promise.all([
                     getEmployeePortalData(),
                     getBusinessProfile().catch(() => null),
+                    getTodayEmployeePunch().catch(() => null),
                 ])
                 setEmployee(data.employee)
                 setAttendanceStats(data.attendanceStats)
                 setLeaveBalances(data.leaveBalances)
                 if (profile?.businessType) {
                     setBusinessType(profile.businessType)
+                }
+                if (todayPunch) {
+                    setCheckedInTime(todayPunch.checkIn)
+                    setBreakStartTime(todayPunch.breakStart)
+                    setCheckedOutTime(todayPunch.checkOut)
+                    setWorkMode(todayPunch.workMode)
+                    if (todayPunch.eodSummary) setEodSummary(todayPunch.eodSummary)
+                    if (todayPunch.ip) setPunchSyncStatus(`Synced • IP ${todayPunch.ip}`)
                 }
             } catch (err) {
                 console.error(err)
@@ -59,22 +70,18 @@ export default function EmployeeDashboard() {
         }
         fetchData()
 
-        // Hydrate from localStorage if present for today
+        // Hydrate from localStorage if no server punch yet
         const todayKey = `billbook:timeclock:${new Date().toISOString().slice(0, 10)}`
         try {
             const saved = localStorage.getItem(todayKey)
             if (saved) {
                 const parsed = JSON.parse(saved)
-                setCheckedInTime(parsed.in || null)
-                setBreakStartTime(parsed.break || null)
-                setCheckedOutTime(parsed.out || null)
-                setWorkMode(parsed.mode || 'office')
-            } else {
-                setCheckedInTime('09:30 AM')
+                setCheckedInTime(prev => prev ?? (parsed.in || null))
+                setBreakStartTime(prev => prev ?? (parsed.break || null))
+                setCheckedOutTime(prev => prev ?? (parsed.out || null))
+                if (parsed.mode) setWorkMode(parsed.mode)
             }
-        } catch {
-            setCheckedInTime('09:30 AM')
-        }
+        } catch {}
 
         const timer = setInterval(() => {
             setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }))
@@ -82,36 +89,46 @@ export default function EmployeeDashboard() {
         return () => clearInterval(timer)
     }, [])
 
-    const persistTimeclock = (inT: string | null, brkT: string | null, outT: string | null, mode: 'office' | 'wfh') => {
+    const persistTimeclock = async (inT: string | null, brkT: string | null, outT: string | null, mode: 'office' | 'wfh', summary?: string) => {
         const todayKey = `billbook:timeclock:${new Date().toISOString().slice(0, 10)}`
         try {
             localStorage.setItem(todayKey, JSON.stringify({ in: inT, break: brkT, out: outT, mode }))
         } catch {}
+        const res = await recordEmployeePunch({
+            workMode: mode,
+            checkIn: inT,
+            breakStart: brkT,
+            checkOut: outT,
+            eodSummary: summary ?? eodSummary,
+        })
+        if (res.success) {
+            setPunchSyncStatus(`Synced • IP ${res.ip || 'recorded'}`)
+        }
     }
 
-    const handlePunchIn = () => {
+    const handlePunchIn = async () => {
         const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         setCheckedInTime(nowStr)
         setCheckedOutTime(null)
         setBreakStartTime(null)
-        persistTimeclock(nowStr, null, null, workMode)
+        await persistTimeclock(nowStr, null, null, workMode)
     }
 
-    const handlePunchOut = () => {
+    const handlePunchOut = async () => {
         const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         setCheckedOutTime(nowStr)
         setBreakStartTime(null)
-        persistTimeclock(checkedInTime, null, nowStr, workMode)
+        await persistTimeclock(checkedInTime, null, nowStr, workMode, eodSummary)
     }
 
-    const handleToggleBreak = () => {
+    const handleToggleBreak = async () => {
         const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         if (!breakStartTime) {
             setBreakStartTime(nowStr)
-            persistTimeclock(checkedInTime, nowStr, checkedOutTime, workMode)
+            await persistTimeclock(checkedInTime, nowStr, checkedOutTime, workMode)
         } else {
             setBreakStartTime(null)
-            persistTimeclock(checkedInTime, null, checkedOutTime, workMode)
+            await persistTimeclock(checkedInTime, null, checkedOutTime, workMode)
         }
     }
 
@@ -205,6 +222,15 @@ export default function EmployeeDashboard() {
 
                     {/* Clock Actions */}
                     <div className="flex flex-col gap-1.5 pt-1">
+                        {checkedInTime && !checkedOutTime && (
+                            <input
+                                type="text"
+                                value={eodSummary}
+                                onChange={(e) => setEodSummary(e.target.value)}
+                                placeholder="Daily task / EOD summary..."
+                                className="w-full px-2.5 py-1.5 rounded-lg bg-white/15 border border-white/20 text-[11px] text-white placeholder:text-indigo-200/80 focus:outline-none focus:ring-1 focus:ring-white/40"
+                            />
+                        )}
                         {!checkedInTime ? (
                             <Button
                                 size="sm"
@@ -218,8 +244,8 @@ export default function EmployeeDashboard() {
                                 <Button
                                     size="sm"
                                     onClick={handleToggleBreak}
-                                    variant="outline"
-                                    className="text-xs h-8 font-semibold border-white/30 text-white hover:bg-white/10"
+                                    variant="ghost"
+                                    className="text-xs h-8 font-semibold border border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                                 >
                                     <Coffee className="w-3.5 h-3.5 mr-1" /> {breakStartTime ? 'End Break' : 'Take Break'}
                                 </Button>
@@ -239,6 +265,9 @@ export default function EmployeeDashboard() {
                             >
                                 Re-Punch / Overtime In
                             </Button>
+                        )}
+                        {punchSyncStatus && (
+                            <p className="text-[10px] text-emerald-200/90 font-medium">{punchSyncStatus}</p>
                         )}
                     </div>
                 </div>
@@ -309,51 +338,51 @@ export default function EmployeeDashboard() {
 
             {/* Quick Action Hub: Leaves, Payslips, Commissions */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Link href="/employee/commissions">
-                    <Button variant="outline" className="w-full justify-between p-5 h-auto border-emerald-200 bg-emerald-50/40 hover:bg-emerald-100/60 rounded-2xl group transition-all shadow-2xs">
-                        <div className="flex items-center gap-3">
-                            <div className="p-2.5 bg-emerald-600 text-white rounded-xl">
-                                <DollarSign className="h-5 w-5" />
+                <Link href="/employee/commissions" className="block min-w-0">
+                    <Button variant="outline" className="w-full min-w-0 whitespace-normal justify-between p-5 h-auto border-emerald-200 bg-emerald-50/40 hover:bg-emerald-100/60 rounded-2xl group transition-all shadow-2xs">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="p-2.5 bg-emerald-600 text-white rounded-xl shrink-0">
+                                <IndianRupee className="h-5 w-5" />
                             </div>
-                            <div className="text-left">
-                                <span className="text-[10px] font-bold text-emerald-700 uppercase">Sales & Marketing</span>
+                            <div className="text-left min-w-0">
+                                <span className="text-[10px] font-bold text-emerald-700 uppercase block">Sales & Marketing</span>
                                 <h4 className="font-bold text-sm text-emerald-950">Commissions & Payouts</h4>
                                 <p className="text-[10px] text-emerald-700 font-normal">Deal % calculator & weekly ledger</p>
                             </div>
                         </div>
-                        <span className="text-lg font-bold text-emerald-700 transition-transform group-hover:translate-x-1">→</span>
+                        <span className="text-lg font-bold text-emerald-700 shrink-0 ml-2 transition-transform group-hover:translate-x-1">→</span>
                     </Button>
                 </Link>
 
-                <Link href="/employee/leaves">
-                    <Button variant="outline" className="w-full justify-between p-5 h-auto border-blue-200 bg-blue-50/40 hover:bg-blue-100/60 rounded-2xl group transition-all shadow-2xs">
-                        <div className="flex items-center gap-3">
-                            <div className="p-2.5 bg-blue-600 text-white rounded-xl">
+                <Link href="/employee/leaves" className="block min-w-0">
+                    <Button variant="outline" className="w-full min-w-0 whitespace-normal justify-between p-5 h-auto border-blue-200 bg-blue-50/40 hover:bg-blue-100/60 rounded-2xl group transition-all shadow-2xs">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="p-2.5 bg-blue-600 text-white rounded-xl shrink-0">
                                 <Plane className="h-5 w-5" />
                             </div>
-                            <div className="text-left">
-                                <span className="text-[10px] font-bold text-blue-700 uppercase">Time Off</span>
+                            <div className="text-left min-w-0">
+                                <span className="text-[10px] font-bold text-blue-700 uppercase block">Time Off</span>
                                 <h4 className="font-bold text-sm text-blue-950">Leaves Self-Service</h4>
                                 <p className="text-[10px] text-blue-700 font-normal">Apply leave, balance tracker</p>
                             </div>
                         </div>
-                        <span className="text-lg font-bold text-blue-600 transition-transform group-hover:translate-x-1">→</span>
+                        <span className="text-lg font-bold text-blue-600 shrink-0 ml-2 transition-transform group-hover:translate-x-1">→</span>
                     </Button>
                 </Link>
 
-                <Link href="/employee/payslips">
-                    <Button variant="outline" className="w-full justify-between p-5 h-auto border-indigo-200 bg-indigo-50/40 hover:bg-indigo-100/60 rounded-2xl group transition-all shadow-2xs">
-                        <div className="flex items-center gap-3">
-                            <div className="p-2.5 bg-indigo-600 text-white rounded-xl">
+                <Link href="/employee/payslips" className="block min-w-0">
+                    <Button variant="outline" className="w-full min-w-0 whitespace-normal justify-between p-5 h-auto border-indigo-200 bg-indigo-50/40 hover:bg-indigo-100/60 rounded-2xl group transition-all shadow-2xs">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="p-2.5 bg-indigo-600 text-white rounded-xl shrink-0">
                                 <FileText className="h-5 w-5" />
                             </div>
-                            <div className="text-left">
-                                <span className="text-[10px] font-bold text-indigo-700 uppercase">Payroll</span>
+                            <div className="text-left min-w-0">
+                                <span className="text-[10px] font-bold text-indigo-700 uppercase block">Payroll</span>
                                 <h4 className="font-bold text-sm text-indigo-950">My Payslips Archive</h4>
                                 <p className="text-[10px] text-indigo-700 font-normal">Download official salary slip PDF</p>
                             </div>
                         </div>
-                        <span className="text-lg font-bold text-indigo-600 transition-transform group-hover:translate-x-1">→</span>
+                        <span className="text-lg font-bold text-indigo-600 shrink-0 ml-2 transition-transform group-hover:translate-x-1">→</span>
                     </Button>
                 </Link>
             </div>

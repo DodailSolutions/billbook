@@ -6,7 +6,7 @@ import { getEmployees, getPayrollRuns, getLeaveRequests } from '@/lib/payroll-ac
 import { Employee, PayrollRun, LeaveRequest } from '@/lib/payroll-types'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent } from '@/components/ui/Card'
-import { Users, DollarSign, Calendar, FileText, CheckCircle2, ChevronRight, UserPlus, Play, Plane, CalendarClock } from 'lucide-react'
+import { Users, IndianRupee, Calendar, FileText, CheckCircle2, ChevronRight, UserPlus, Play, Plane, CalendarClock } from 'lucide-react'
 
 import { MigrationBanner } from '@/components/MigrationBanner'
 
@@ -44,7 +44,7 @@ export default function PayrollDashboardPage() {
                 <div>
                     <div className="flex items-center gap-2">
                         <div className="p-2 bg-blue-50 rounded-xl">
-                            <DollarSign className="h-6 w-6 text-blue-600" />
+                            <IndianRupee className="h-6 w-6 text-blue-600" />
                         </div>
                         <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-gray-900">
                             Payroll & Salary Hub
@@ -113,7 +113,7 @@ export default function PayrollDashboardPage() {
                             <h3 className="text-xl sm:text-2xl font-bold text-emerald-600 mt-1">₹{totalYtdNetPay.toLocaleString('en-IN')}</h3>
                             <p className="text-[11px] text-emerald-700 mt-0.5">{runs.length} payroll runs</p>
                         </div>
-                        <div className="p-3 bg-teal-50 text-teal-600 rounded-2xl"><DollarSign className="h-6 w-6" /></div>
+                        <div className="p-3 bg-teal-50 text-teal-600 rounded-2xl"><IndianRupee className="h-6 w-6" /></div>
                     </CardContent>
                 </Card>
 

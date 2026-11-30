@@ -197,7 +197,7 @@ export default function NotificationsSettingsPage() {
     info: { badge: 'bg-blue-100 text-blue-800 border-blue-200', icon: Info, color: 'text-blue-600' },
     warning: { badge: 'bg-amber-100 text-amber-800 border-amber-200', icon: AlertTriangle, color: 'text-amber-600' },
     urgent: { badge: 'bg-rose-100 text-rose-800 border-rose-200', icon: ShieldAlert, color: 'text-rose-600' },
-    maintenance: { badge: 'bg-purple-100 text-purple-800 border-purple-200', icon: Clock, color: 'text-purple-600' },
+    maintenance: { badge: 'bg-blue-100 text-blue-800 border-blue-200', icon: Clock, color: 'text-blue-600' },
   }
 
   return (
@@ -529,7 +529,7 @@ export default function NotificationsSettingsPage() {
                 </div>
                 <div className="flex items-center justify-between py-1">
                   <span className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-purple-600" /> Business Admin Dashboard
+                    <Users className="h-4 w-4 text-blue-600" /> Business Admin Dashboard
                   </span>
                   <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Connected</span>
                 </div>

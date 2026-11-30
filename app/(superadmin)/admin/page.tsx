@@ -6,7 +6,7 @@ import {
     CreditCard, 
     Ticket, 
     Settings,
-    DollarSign,
+    IndianRupee,
     TrendingUp,
     AlertCircle,
     RefreshCw,
@@ -71,7 +71,7 @@ function MetricCard({
                         </span>
                     )}
                     {badge && (
-                        <span className="font-semibold text-[10px] text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 px-1.5 py-0.5 rounded-md shrink-0">
+                        <span className="font-semibold text-[10px] text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 px-1.5 py-0.5 rounded-md shrink-0">
                             {badge}
                         </span>
                     )}
@@ -100,7 +100,7 @@ function HubActionCard({
         blue: "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 group-hover:bg-blue-600 group-hover:text-white",
         indigo: "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white",
         emerald: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 group-hover:bg-emerald-600 group-hover:text-white",
-        purple: "bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400 group-hover:bg-purple-600 group-hover:text-white",
+        purple: "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 group-hover:bg-blue-600 group-hover:text-white",
         amber: "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 group-hover:bg-amber-600 group-hover:text-white",
         rose: "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 group-hover:bg-rose-600 group-hover:text-white"
     }
@@ -193,8 +193,8 @@ export default async function SuperAdminDashboard() {
                         <span className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white tracking-tight">
                             Bill<span className="text-blue-600">Booky</span>
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[10px] uppercase font-black tracking-wider text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded-full border border-purple-200 dark:border-purple-800 ml-1">
-                            <Shield className="w-2.5 h-2.5 text-purple-600" />
+                        <span className="inline-flex items-center gap-1 text-[10px] uppercase font-black tracking-wider text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-800 ml-1">
+                            <Shield className="w-2.5 h-2.5 text-blue-600" />
                             Super Admin Console
                         </span>
                     </div>
@@ -229,7 +229,7 @@ export default async function SuperAdminDashboard() {
             <div>
                 <div className="flex items-center justify-between mb-3 px-1">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                        <DollarSign className="w-3.5 h-3.5 text-blue-600" />
+                        <IndianRupee className="w-3.5 h-3.5 text-blue-600" />
                         Financial Overview
                     </h3>
                     <span className="text-[11px] text-slate-400">All-time platform transactions</span>
@@ -277,7 +277,7 @@ export default async function SuperAdminDashboard() {
             <div>
                 <div className="flex items-center justify-between mb-3 px-1">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-purple-600" />
+                        <Users className="w-3.5 h-3.5 text-blue-600" />
                         Tenant & User Metrics
                     </h3>
                     <span className="text-[11px] text-slate-400">Active user accounts & accounts</span>
@@ -288,8 +288,8 @@ export default async function SuperAdminDashboard() {
                         value={stats.total_users.toLocaleString('en-IN')}
                         description="Registered user accounts"
                         icon={Users}
-                        iconBg="bg-purple-50 dark:bg-purple-950/40"
-                        iconColor="text-purple-600 dark:text-purple-400"
+                        iconBg="bg-blue-50 dark:bg-blue-950/40"
+                        iconColor="text-blue-600 dark:text-blue-400"
                         trend="+24 this mo"
                     />
                     <MetricCard
@@ -478,7 +478,7 @@ export default async function SuperAdminDashboard() {
                     {/* Section 2: Monetization & Pricing */}
                     <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 space-y-3">
                         <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
-                            <DollarSign className="w-4 h-4 text-emerald-600" />
+                            <IndianRupee className="w-4 h-4 text-emerald-600" />
                             <h4 className="font-bold text-xs uppercase tracking-wider text-slate-800 dark:text-slate-200">
                                 Billing & Plans
                             </h4>
@@ -494,7 +494,7 @@ export default async function SuperAdminDashboard() {
                             <HubActionCard
                                 title="Payments Ledger"
                                 description="Audit razorpay orders, webhook receipts, and gateway transaction IDs."
-                                icon={DollarSign}
+                                icon={IndianRupee}
                                 href="/admin/payments"
                                 color="emerald"
                             />

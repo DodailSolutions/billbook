@@ -13,7 +13,7 @@ import {
   TrendingUp, 
   AlertTriangle, 
   Package, 
-  DollarSign, 
+  IndianRupee, 
   CheckCircle2, 
   X,
   RefreshCw
@@ -278,7 +278,7 @@ You can ask me any financial or accounting question, or tap one of the instant d
             </div>
           </div>
           <div className="flex items-center gap-2 p-1.5 px-2 bg-white dark:bg-gray-800 rounded-lg border border-blue-100/60 dark:border-gray-700">
-            <DollarSign className="w-4 h-4 text-blue-600 shrink-0" />
+            <IndianRupee className="w-4 h-4 text-blue-600 shrink-0" />
             <div className="truncate">
               <span className="text-gray-500 dark:text-gray-400 block text-[10px]">Operating Surplus</span>
               <span className="font-bold text-blue-700 dark:text-blue-300">{formatINR(metrics.netOperatingSurplus)}</span>

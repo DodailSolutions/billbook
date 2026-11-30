@@ -249,7 +249,7 @@ export default function CMSManager({ initialContent, initialSubdomains, initialB
     const themeColors = {
         blue: 'bg-blue-600 text-white',
         emerald: 'bg-emerald-600 text-white',
-        purple: 'bg-purple-600 text-white',
+        purple: 'bg-blue-600 text-white',
         amber: 'bg-amber-600 text-white',
         rose: 'bg-rose-600 text-white'
     }
@@ -530,7 +530,7 @@ export default function CMSManager({ initialContent, initialSubdomains, initialB
                         <Card className="border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
                             <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800">
                                 <div className="flex items-center gap-2">
-                                    <Sparkles className="h-4 w-4 text-purple-600" />
+                                    <Sparkles className="h-4 w-4 text-blue-600" />
                                     <CardTitle className="text-sm font-bold text-slate-900 dark:text-white">
                                         Hero Headline &amp; Buttons
                                     </CardTitle>

@@ -78,7 +78,7 @@ export function VerticalDistributionSection({ data }: VerticalDistributionSectio
             {/* Header & KPI Summary */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
                 <div className="flex items-center gap-2.5">
-                    <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400">
+                    <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
                         <Layers className="h-5 w-5" />
                     </div>
                     <div>
@@ -86,7 +86,7 @@ export function VerticalDistributionSection({ data }: VerticalDistributionSectio
                             <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
                                 Industry Vertical Intelligence
                             </h3>
-                            <span className="text-[10px] font-bold text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-950 px-2 py-0.5 rounded-full">
+                            <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-950 px-2 py-0.5 rounded-full">
                                 {data.verticals.length} Verticals
                             </span>
                         </div>
@@ -158,7 +158,7 @@ export function VerticalDistributionSection({ data }: VerticalDistributionSectio
                         placeholder="Search industry or category..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 dark:text-white placeholder:text-slate-400"
+                        className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white placeholder:text-slate-400"
                     />
                 </div>
             </div>
@@ -174,7 +174,7 @@ export function VerticalDistributionSection({ data }: VerticalDistributionSectio
                             className={`p-4 rounded-xl border transition-all duration-200 flex flex-col justify-between ${
                                 isUntapped
                                     ? 'bg-slate-50/60 dark:bg-slate-800/30 border-dashed border-slate-200 dark:border-slate-700/80 opacity-80 hover:opacity-100'
-                                    : 'bg-white dark:bg-slate-900/90 border-slate-200/90 dark:border-slate-800 shadow-2xs hover:shadow-xs hover:border-purple-300 dark:hover:border-purple-700'
+                                    : 'bg-white dark:bg-slate-900/90 border-slate-200/90 dark:border-slate-800 shadow-2xs hover:shadow-xs hover:border-blue-300 dark:hover:border-blue-700'
                             }`}
                         >
                             <div>
@@ -219,7 +219,7 @@ export function VerticalDistributionSection({ data }: VerticalDistributionSectio
                                                     ? 'bg-slate-300 dark:bg-slate-700'
                                                     : vert.status === 'leader'
                                                     ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
-                                                    : 'bg-gradient-to-r from-purple-500 to-blue-500'
+                                                    : 'bg-gradient-to-r from-blue-500 to-blue-500'
                                             }`}
                                             style={{ width: `${Math.max(vert.percentage, isUntapped ? 0 : 4)}%` }}
                                         />
@@ -245,7 +245,7 @@ export function VerticalDistributionSection({ data }: VerticalDistributionSectio
                                 ) : (
                                     <Link
                                         href={`/admin/users?vertical=${vert.id}`}
-                                        className="inline-flex items-center gap-1 font-bold text-purple-600 dark:text-purple-400 hover:text-purple-700 text-[11px] group"
+                                        className="inline-flex items-center gap-1 font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 text-[11px] group"
                                     >
                                         <span>View Users</span>
                                         <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />

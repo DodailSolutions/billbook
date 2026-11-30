@@ -4,6 +4,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server"
 import { Employee, SalaryStructure, PayrollRun, Payslip, CreateEmployeeInput, UpdateEmployeeInput, AttendanceRecord, LeaveType, LeaveRequest, EmployeeLeaveBalance, SalaryRevision } from "./payroll-types"
 import { postPayrollJournalEntry } from "./bookkeeping-actions"
 import { revalidatePath } from "next/cache"
+import { headers } from "next/headers"
 import fs from 'fs'
 import path from 'path'
 
@@ -29,19 +30,33 @@ function calculateWorkingDays(month: number, year: number): number {
     return workingDays
 }
 
+async function getEffectiveOrgContext(supabase: Awaited<ReturnType<typeof createClient>>) {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return null
+    const admin = await createAdminClient()
+    const { data: teamRow } = await admin
+        .from('team_members')
+        .select('owner_id, role')
+        .eq('user_id', user.id)
+        .eq('status', 'active')
+        .maybeSingle()
+    const orgUserId = teamRow?.owner_id || user.id
+    const client = teamRow?.owner_id ? admin : supabase
+    return { user, orgUserId, client }
+}
+
 export async function getEmployees(): Promise<Employee[]> {
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const ctx = await getEffectiveOrgContext(supabase)
+    if (!ctx) return []
 
-    if (!user) return []
-
-    const { data: employees, error } = await supabase
+    const { data: employees, error } = await ctx.client
         .from('employees')
         .select(`
             *,
             salary_structure:salary_structures(*)
         `)
-        .eq('user_id', user.id)
+        .eq('user_id', ctx.orgUserId)
         .order('employee_code', { ascending: true })
 
     if (error) {
@@ -499,23 +514,22 @@ export async function getMonthlyAttendance(month: number, year: number): Promise
 
 export async function getLeaveTypes(): Promise<LeaveType[]> {
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const ctx = await getEffectiveOrgContext(supabase)
+    if (!ctx) return []
 
-    if (!user) return []
-
-    let { data, error } = await supabase
+    let { data, error } = await ctx.client
         .from('leave_types')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', ctx.orgUserId)
 
     if (!data || data.length === 0) {
         // Auto-init defaults
         const defaults = [
-            { user_id: user.id, name: 'Casual Leave', code: 'CL', annual_quota: 12, is_paid: true, is_active: true },
-            { user_id: user.id, name: 'Sick Leave', code: 'SL', annual_quota: 12, is_paid: true, is_active: true },
-            { user_id: user.id, name: 'Privilege Leave', code: 'PL', annual_quota: 15, is_paid: true, is_active: true }
+            { user_id: ctx.orgUserId, name: 'Casual Leave', code: 'CL', annual_quota: 12, is_paid: true, is_active: true },
+            { user_id: ctx.orgUserId, name: 'Sick Leave', code: 'SL', annual_quota: 12, is_paid: true, is_active: true },
+            { user_id: ctx.orgUserId, name: 'Privilege Leave', code: 'PL', annual_quota: 15, is_paid: true, is_active: true }
         ]
-        const { data: inserted } = await supabase.from('leave_types').insert(defaults).select()
+        const { data: inserted } = await ctx.client.from('leave_types').insert(defaults).select()
         if (inserted) return inserted as LeaveType[]
     }
 
@@ -536,49 +550,69 @@ export async function applyLeave(data: Partial<LeaveRequest>): Promise<{ success
 
 export async function approveLeave(id: string): Promise<{ success: boolean; error?: string }> {
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const ctx = await getEffectiveOrgContext(supabase)
+    if (!ctx) return { success: false, error: 'Unauthorized' }
 
-    if (!user) return { success: false, error: 'Unauthorized' }
-
-    const { data: leave, error: getErr } = await supabase.from('leave_requests').select('*').eq('id', id).single()
+    const { data: leave, error: getErr } = await ctx.client
+        .from('leave_requests')
+        .select('*')
+        .eq('id', id)
+        .eq('user_id', ctx.orgUserId)
+        .single()
     if (getErr || !leave) return { success: false, error: 'Leave not found' }
 
-    const { error: updErr } = await supabase.from('leave_requests').update({
+    const { error: updErr } = await ctx.client.from('leave_requests').update({
         status: 'approved',
         approved_at: new Date().toISOString()
-    }).eq('id', id).eq('user_id', user.id)
+    }).eq('id', id).eq('user_id', ctx.orgUserId)
 
     if (updErr) return { success: false, error: updErr.message }
 
-    // Optional: Deduct balance, mark attendance...
-    
+    // Deduct approved days from employee_leave_balances for that year
+    const leaveYear = new Date(leave.from_date).getFullYear()
+    const { data: bal } = await ctx.client
+        .from('employee_leave_balances')
+        .select('id, used_days')
+        .eq('employee_id', leave.employee_id)
+        .eq('leave_type_id', leave.leave_type_id)
+        .eq('year', leaveYear)
+        .maybeSingle()
+
+    if (bal) {
+        await ctx.client
+            .from('employee_leave_balances')
+            .update({ used_days: Number(bal.used_days || 0) + Number(leave.total_days || 0) })
+            .eq('id', bal.id)
+    }
+
     revalidatePath('/payroll/leaves')
+    revalidatePath('/employee/leaves')
+    revalidatePath('/employee/dashboard')
     return { success: true }
 }
 
 export async function rejectLeave(id: string, reason: string): Promise<{ success: boolean; error?: string }> {
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const ctx = await getEffectiveOrgContext(supabase)
+    if (!ctx) return { success: false, error: 'Unauthorized' }
 
-    if (!user) return { success: false, error: 'Unauthorized' }
-
-    const { error } = await supabase.from('leave_requests').update({
+    const { error } = await ctx.client.from('leave_requests').update({
         status: 'rejected',
         rejection_reason: reason
-    }).eq('id', id).eq('user_id', user.id)
+    }).eq('id', id).eq('user_id', ctx.orgUserId)
 
     if (error) return { success: false, error: error.message }
     revalidatePath('/payroll/leaves')
+    revalidatePath('/employee/leaves')
     return { success: true }
 }
 
 export async function getLeaveRequests(status?: string): Promise<LeaveRequest[]> {
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const ctx = await getEffectiveOrgContext(supabase)
+    if (!ctx) return []
 
-    if (!user) return []
-
-    let q = supabase.from('leave_requests').select(`*, employee:employees(*), leave_type:leave_types(*)`).eq('user_id', user.id).order('created_at', { ascending: false })
+    let q = ctx.client.from('leave_requests').select(`*, employee:employees(*), leave_type:leave_types(*)`).eq('user_id', ctx.orgUserId).order('created_at', { ascending: false })
     if (status) q = q.eq('status', status)
     
     const { data } = await q
@@ -612,11 +646,10 @@ export async function getLeaveBalances(employeeId: string, year: number): Promis
 
 export async function getAllLeaveBalances(year: number): Promise<EmployeeLeaveBalance[]> {
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const ctx = await getEffectiveOrgContext(supabase)
+    if (!ctx) return []
 
-    if (!user) return []
-
-    const { data } = await supabase.from('employee_leave_balances').select('*, leave_type:leave_types(*)').eq('year', year).eq('user_id', user.id)
+    const { data } = await ctx.client.from('employee_leave_balances').select('*, leave_type:leave_types(*)').eq('year', year).eq('user_id', ctx.orgUserId)
     return (data || []) as EmployeeLeaveBalance[]
 }
 
@@ -820,11 +853,11 @@ export async function processPayrollRun(month: number, year: number): Promise<{ 
         const esi = statutory.esi
         const pt = statutory.professionalTax
         
-        const tds = Number(sal.tds_deduction || 0)
-        const other = Number(sal.other_deduction || 0)
+        const tds = gross > 0 ? Number(sal.tds_deduction || 0) : 0
+        const other = gross > 0 ? Number(sal.other_deduction || 0) : 0
 
-        const deductions = pf + esi + pt + tds + other
-        const net = gross - deductions
+        const deductions = Math.min(gross, pf + esi + pt + tds + other)
+        const net = Math.max(0, gross - deductions)
 
         totalGross += gross
         totalDeductions += deductions
@@ -1094,4 +1127,180 @@ export async function applyEmployeeLeave(input: { leaveTypeId: string; fromDate:
 
     revalidatePath('/employee/leaves')
     return { success: true }
+}
+
+export interface EmployeePunchState {
+    workMode: 'office' | 'wfh'
+    checkIn: string | null
+    breakStart: string | null
+    checkOut: string | null
+    ip?: string | null
+    eodSummary?: string | null
+}
+
+function parseAttendanceMeta(remarks: string | null | undefined): Partial<EmployeePunchState> {
+    if (!remarks) return {}
+    try {
+        const parsed = JSON.parse(remarks)
+        if (parsed && typeof parsed === 'object') return parsed
+    } catch {
+        // Legacy plain-text remarks
+    }
+    return {}
+}
+
+export async function getTodayEmployeePunch(): Promise<EmployeePunchState | null> {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return null
+
+    const { data: emp } = await supabase
+        .from('employees')
+        .select('id, user_id')
+        .eq('employee_user_id', user.id)
+        .maybeSingle()
+
+    if (!emp) return null
+
+    const today = new Date().toISOString().slice(0, 10)
+    const admin = await createAdminClient()
+    const { data: rec } = await admin
+        .from('attendance_records')
+        .select('remarks')
+        .eq('employee_id', emp.id)
+        .eq('user_id', emp.user_id)
+        .eq('attendance_date', today)
+        .maybeSingle()
+
+    if (!rec) return null
+    const meta = parseAttendanceMeta(rec.remarks)
+    return {
+        workMode: meta.workMode === 'wfh' ? 'wfh' : 'office',
+        checkIn: meta.checkIn || null,
+        breakStart: meta.breakStart || null,
+        checkOut: meta.checkOut || null,
+        ip: meta.ip || null,
+        eodSummary: meta.eodSummary || null,
+    }
+}
+
+export async function recordEmployeePunch(input: {
+    workMode: 'office' | 'wfh'
+    checkIn: string | null
+    breakStart: string | null
+    checkOut: string | null
+    eodSummary?: string | null
+}): Promise<{ success: boolean; ip?: string | null; error?: string }> {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Unauthorized' }
+
+    const { data: emp } = await supabase
+        .from('employees')
+        .select('id, user_id')
+        .eq('employee_user_id', user.id)
+        .maybeSingle()
+
+    if (!emp) return { success: false, error: 'Employee record not found' }
+
+    const hdrs = await headers()
+    const rawIp = hdrs.get('x-forwarded-for') || hdrs.get('x-real-ip') || '127.0.0.1'
+    const ip = rawIp.split(',')[0]?.trim() || '127.0.0.1'
+
+    const today = new Date().toISOString().slice(0, 10)
+    const meta: EmployeePunchState = {
+        workMode: input.workMode,
+        checkIn: input.checkIn,
+        breakStart: input.breakStart,
+        checkOut: input.checkOut,
+        ip,
+        eodSummary: input.eodSummary?.trim() || null,
+    }
+
+    const admin = await createAdminClient()
+    const { error } = await admin
+        .from('attendance_records')
+        .upsert({
+            user_id: emp.user_id,
+            employee_id: emp.id,
+            attendance_date: today,
+            status: 'present',
+            remarks: JSON.stringify(meta),
+        }, { onConflict: 'employee_id,attendance_date,user_id' })
+
+    if (error) return { success: false, error: error.message }
+
+    revalidatePath('/employee/dashboard')
+    revalidatePath('/manager-dashboard')
+    revalidatePath('/hr-dashboard')
+    revalidatePath('/payroll/attendance')
+    return { success: true, ip }
+}
+
+export interface TodayWorkModeBreakdown {
+    wfhCount: number
+    officeCount: number
+    notPunchedInCount: number
+    records: Array<{
+        employeeId: string
+        name: string
+        employeeCode: string
+        department: string | null
+        workMode: 'office' | 'wfh'
+        checkIn: string | null
+        checkOut: string | null
+        ip: string | null
+        eodSummary: string | null
+    }>
+}
+
+export async function getTodayWorkModeSummary(): Promise<TodayWorkModeBreakdown> {
+    const supabase = await createClient()
+    const ctx = await getEffectiveOrgContext(supabase)
+    if (!ctx) return { wfhCount: 0, officeCount: 0, notPunchedInCount: 0, records: [] }
+
+    const today = new Date().toISOString().slice(0, 10)
+    const [{ data: emps }, { data: recs }] = await Promise.all([
+        ctx.client
+            .from('employees')
+            .select('id, name, employee_code, department')
+            .eq('user_id', ctx.orgUserId)
+            .eq('status', 'active'),
+        ctx.client
+            .from('attendance_records')
+            .select('employee_id, status, remarks')
+            .eq('user_id', ctx.orgUserId)
+            .eq('attendance_date', today)
+            .eq('status', 'present'),
+    ])
+
+    const empMap = new Map((emps || []).map(e => [e.id, e]))
+    const records: TodayWorkModeBreakdown['records'] = []
+    let wfhCount = 0
+    let officeCount = 0
+
+    for (const r of recs || []) {
+        const emp = empMap.get(r.employee_id)
+        if (!emp) continue
+        const meta = parseAttendanceMeta(r.remarks)
+        const mode: 'office' | 'wfh' = meta.workMode === 'wfh' ? 'wfh' : 'office'
+        if (mode === 'wfh') wfhCount += 1
+        else officeCount += 1
+
+        records.push({
+            employeeId: emp.id,
+            name: emp.name,
+            employeeCode: emp.employee_code,
+            department: emp.department || null,
+            workMode: mode,
+            checkIn: meta.checkIn || null,
+            checkOut: meta.checkOut || null,
+            ip: meta.ip || null,
+            eodSummary: meta.eodSummary || null,
+        })
+    }
+
+    const totalActive = (emps || []).length
+    const notPunchedInCount = Math.max(0, totalActive - records.length)
+    return { wfhCount, officeCount, notPunchedInCount, records }
 }

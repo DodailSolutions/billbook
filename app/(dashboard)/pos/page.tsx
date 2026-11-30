@@ -8,7 +8,7 @@ import {
     Minus, 
     Trash2, 
     CreditCard, 
-    DollarSign, 
+    IndianRupee, 
     QrCode, 
     Printer, 
     CheckCircle2, 
@@ -417,7 +417,7 @@ export default function CounterPOSPage() {
                                             payMethod === 'cash' ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40' : 'border-slate-200 text-slate-600'
                                         }`}
                                     >
-                                        <DollarSign className="h-4 w-4" />
+                                        <IndianRupee className="h-4 w-4" />
                                         <span>Cash</span>
                                     </button>
                                     <button

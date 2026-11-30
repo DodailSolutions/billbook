@@ -42,3 +42,6 @@ next-env.d.ts
 
 # scratch
 scratch/
+cctv-bridge/venv/
+.env.test.local
+.env*.local

@@ -136,7 +136,7 @@ export default function EmployeeLeavesPage() {
                 {/* Apply Leave Form */}
                 <Card className="border-gray-100 shadow-xs md:col-span-1 h-fit">
                     <CardHeader className="p-5 border-b border-gray-100">
-                        <CardTitle className="text-xs font-bold text-gray-705 uppercase tracking-wider">Apply for Leave</CardTitle>
+                        <CardTitle className="text-xs font-bold text-gray-700 uppercase tracking-wider">Apply for Leave</CardTitle>
                     </CardHeader>
                     <CardContent className="p-5">
                         <form onSubmit={handleApplyLeave} className="space-y-4 text-xs">
@@ -213,9 +213,9 @@ export default function EmployeeLeavesPage() {
                 </Card>
 
                 {/* Leave History List */}
-                <Card className="border-gray-100 shadow-xs md:col-span-2">
+                <Card className="border-gray-100 shadow-xs md:col-span-2 min-w-0">
                     <CardHeader className="p-5 border-b border-gray-100">
-                        <CardTitle className="text-xs font-bold text-gray-705 uppercase tracking-wider">Leave Applications History</CardTitle>
+                        <CardTitle className="text-xs font-bold text-gray-700 uppercase tracking-wider">Leave Applications History</CardTitle>
                     </CardHeader>
                     <CardContent className="p-0">
                         <div className="overflow-x-auto">

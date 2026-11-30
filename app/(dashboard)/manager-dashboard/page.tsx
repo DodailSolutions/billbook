@@ -22,12 +22,13 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { getDailyMovementAudit, EmployeeDailyAudit } from '@/lib/cctv-attendance-actions'
-import { getEmployees } from '@/lib/payroll-actions'
+import { getEmployees, getTodayWorkModeSummary, TodayWorkModeBreakdown } from '@/lib/payroll-actions'
 import { Employee } from '@/lib/payroll-types'
 
 export default function ManagerDashboardPage() {
     const [employees, setEmployees] = useState<Employee[]>([])
     const [audits, setAudits] = useState<EmployeeDailyAudit[]>([])
+    const [workModeSummary, setWorkModeSummary] = useState<TodayWorkModeBreakdown>({ wfhCount: 0, officeCount: 0, notPunchedInCount: 0, records: [] })
     const [loading, setLoading] = useState(true)
 
     const todayStr = new Date().toLocaleDateString('en-US', { 
@@ -41,12 +42,14 @@ export default function ManagerDashboardPage() {
         async function loadManagerData() {
             setLoading(true)
             try {
-                const [empData, auditData] = await Promise.all([
+                const [empData, auditData, modeData] = await Promise.all([
                     getEmployees(),
-                    getDailyMovementAudit()
+                    getDailyMovementAudit(),
+                    getTodayWorkModeSummary(),
                 ])
                 setEmployees(empData.filter(e => e.status === 'active'))
                 setAudits(auditData)
+                setWorkModeSummary(modeData)
             } catch (err) {
                 console.error('Error loading manager dashboard:', err)
             } finally {
@@ -151,6 +154,75 @@ export default function ManagerDashboardPage() {
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Live WFH vs In-Office Breakdown */}
+            <Card className="border-slate-200/80 shadow-xs bg-white">
+                <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <CardTitle className="text-base font-bold text-slate-900">
+                            Today&apos;s Work Mode Breakdown (WFH vs In-Office)
+                        </CardTitle>
+                        <CardDescription className="text-xs text-slate-500">
+                            Live attendance synced from employee virtual punches and EOD task summaries.
+                        </CardDescription>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                        <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                            WFH: {workModeSummary.wfhCount}
+                        </span>
+                        <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            In-Office: {workModeSummary.officeCount}
+                        </span>
+                        <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                            Not Punched In: {workModeSummary.notPunchedInCount}
+                        </span>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    {workModeSummary.records.length === 0 ? (
+                        <p className="text-xs text-slate-500 py-2">
+                            No employee punches recorded yet today.
+                        </p>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr className="border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
+                                        <th className="py-2.5 px-3">Employee</th>
+                                        <th className="py-2.5 px-3">Mode</th>
+                                        <th className="py-2.5 px-3">Check-In</th>
+                                        <th className="py-2.5 px-3">Check-Out</th>
+                                        <th className="py-2.5 px-3">IP</th>
+                                        <th className="py-2.5 px-3">EOD Summary</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {workModeSummary.records.map((rec) => (
+                                        <tr key={rec.employeeId} className="hover:bg-slate-50/70">
+                                            <td className="py-2.5 px-3 font-semibold text-slate-900">
+                                                {rec.name} <span className="text-slate-400 font-normal">({rec.employeeCode})</span>
+                                            </td>
+                                            <td className="py-2.5 px-3">
+                                                <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                                                    rec.workMode === 'wfh'
+                                                        ? 'bg-blue-100 text-blue-700'
+                                                        : 'bg-emerald-100 text-emerald-700'
+                                                }`}>
+                                                    {rec.workMode === 'wfh' ? 'WFH' : 'In-Office'}
+                                                </span>
+                                            </td>
+                                            <td className="py-2.5 px-3 text-slate-700">{rec.checkIn || '—'}</td>
+                                            <td className="py-2.5 px-3 text-slate-700">{rec.checkOut || 'Active'}</td>
+                                            <td className="py-2.5 px-3 font-mono text-[11px] text-slate-500">{rec.ip || '—'}</td>
+                                            <td className="py-2.5 px-3 text-slate-600">{rec.eodSummary || '—'}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
 
             {/* Manager Modules */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

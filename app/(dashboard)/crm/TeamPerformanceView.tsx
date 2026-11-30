@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { CRMLead, CRMTeamMember, CRMStats } from "@/lib/crm-types"
 import { Card, CardContent } from "@/components/ui/Card"
-import { Users, Award, TrendingUp, DollarSign, Target, UserCheck, Flame, ArrowUpRight } from "lucide-react"
+import { Users, Award, TrendingUp, IndianRupee, Target, UserCheck, Flame, ArrowUpRight } from "lucide-react"
 
 interface TeamPerformanceViewProps {
     leads: CRMLead[]
@@ -144,7 +144,7 @@ export function TeamPerformanceView({
                             </p>
                         </div>
                         <div className="p-3 bg-purple-50 text-purple-600 rounded-2xl">
-                            <DollarSign className="h-6 w-6" />
+                            <IndianRupee className="h-6 w-6" />
                         </div>
                     </CardContent>
                 </Card>

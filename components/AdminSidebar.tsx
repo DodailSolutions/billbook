@@ -21,7 +21,7 @@ import {
     ChevronLeft,
     ChevronRight,
     Sparkles,
-    DollarSign,
+    IndianRupee,
     Globe
 } from "lucide-react"
 import { SignOutButton } from "./SignOutButton"
@@ -78,7 +78,7 @@ const adminSections: AdminNavSection[] = [
             },
             {
                 label: 'Payments & Revenue',
-                icon: DollarSign,
+                icon: IndianRupee,
                 href: '/admin/payments',
             },
             {
@@ -187,8 +187,8 @@ export function AdminSidebar() {
                                     Bill<span className="text-blue-600">Booky</span>
                                 </span>
                             </div>
-                            <span className="inline-flex items-center gap-1 text-[10px] uppercase font-black tracking-wider text-purple-700 dark:text-purple-300">
-                                <Shield className="w-2.5 h-2.5 text-purple-600" />
+                            <span className="inline-flex items-center gap-1 text-[10px] uppercase font-black tracking-wider text-blue-700 dark:text-blue-300">
+                                <Shield className="w-2.5 h-2.5 text-blue-600" />
                                 Super Admin
                             </span>
                         </div>

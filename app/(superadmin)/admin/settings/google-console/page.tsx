@@ -297,7 +297,7 @@ export default function GoogleSearchConsolePage() {
             <Card className="border-slate-200 shadow-sm">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <Search className="h-5 w-5 text-purple-600" />
+                  <Search className="h-5 w-5 text-blue-600" />
                   Sitemap & Indexing Endpoints
                 </CardTitle>
                 <CardDescription>

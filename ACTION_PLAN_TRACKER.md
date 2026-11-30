@@ -36,6 +36,8 @@ This document serves as the master execution tracker for multi-vertical architec
 | **Phase 27** | CRM Automation, 2-Way Email Sync & Multi-Currency FX Invoicing | CRM, Proposals, Invoices, Client Portal | **COMPLETED & IMPLEMENTED** |
 | **Phase 28** | Public SEO Comparison Hub & Super Admin Governance | Marketing (`/vs/*`), Super Admin (`/admin`) | **COMPLETED & IMPLEMENTED** |
 | **Phase 29** | Automated Daily Backups & Disaster Recovery | Supabase DB, GitHub Actions, Vercel, Super Admin (`/admin/settings/database`) | **COMPLETED & IMPLEMENTED** |
+| **Phase 30** | CA Partner Ecosystem, Marketplace & Multi-Tier Referral Engine | CA Portal, Marketplace, Client Auditing, Super Admin Analytics | **IN PROGRESS & LOGGED** |
+| **Phase 31** | 100% Synced Recurring Invoicing Engine & Collaborative Team Kanban | Invoicing, Vercel Cron, CRM & Project Kanban, Ledger Audit | **IN PROGRESS & LOGGED** |
 
 ---
 
@@ -443,3 +445,35 @@ This document serves as the master execution tracker for multi-vertical architec
 - **Directly Linked Modules**: `vercel.json`, `.github/workflows/`, `/admin/settings/database`, `audit_logs`, Supabase PostgreSQL.
 - **Expected Outcome / Results**: Recoverability within minutes (RPO ≤ 24h on daily dump, ≤ minutes with Supabase PITR) and zero single point of failure across code and database.
 - **End-User Behavior (UX)**: End users experience zero downtime during backups; Super Admins see a green **Last Backup Verified** indicator in `/admin/settings/database` and can download emergency snapshots or restore cleanly if an incident occurs.
+
+---
+
+### [Phase 30] - Chartered Accountant (CA) Partner Ecosystem, Marketplace & Multi-Tier Referral Engine
+*Turns Chartered Accountants into growth partners by providing client audit tools, invitation links, and automated referral commissions.*
+
+- **Implementation Plan (How)**:
+  1. **CA Marketplace & Hire Workflow**: Enhance `/reports/hire-ca` and `/ca-marketplace` so business owners can discover and hire verified CAs. When hired, a request record is logged in `ca_hire_requests` and notifies the CA.
+  2. **CA Portal & Multi-Client Auditing (`/ca-dashboard`)**: Provide CAs a single-pane dashboard to switch between authorized client companies, view trial balances, inspect GST ledgers (GSTR-1, GSTR-3B), reconcile GSTR-2B, and export audited workpapers.
+  3. **CA Referral & Commission Engine**: Issue unique partner referral links (`/signup?ref_ca=CA_CODE`) to every verified CA. When onboarded businesses subscribe to paid plans, calculate recurring commissions (e.g. 15-20%) logged in `ca_commissions`.
+  4. **Super Admin CA Analytics (`/admin/partners/cas`)**: Track total registered CAs, active clients under audit, gross GMV/ARR driven by CA referrals, pending commission payouts, and top-performing CA partners.
+- **Execution Flow**:
+  `CA Registers via /ca-registration` → `Super Admin verifies ICAI credentials` → `CA shares referral link` → `New business onboards` → `Business grants CA audit access via /settings/ca-access` → `CA audits GST/ledger & exports reports` → `Super Admin processes automated monthly commission payout`.
+- **Dependencies**: `ca_profiles`, `ca_client_access`, `ca_commissions`, `ca_hire_requests` tables, ICAI membership verification.
+- **Directly Linked Modules**: `/ca-dashboard`, `/ca-profile`, `/ca-marketplace`, `/reports/hire-ca`, `/settings/ca-access`, `/admin`.
+- **Expected Outcome / Results**: Virality loop where CAs bring their entire client portfolio to BillBooky for streamlined audits and recurring commission revenue.
+
+---
+
+### [Phase 31] - 100% Synced Recurring Invoicing Engine & Collaborative Team Kanban
+*Guarantees zero-drift recurring billing synchronization with live invoice builders, cron-triggered automated dispatch, and collaborative workspaces.*
+
+- **Implementation Plan (How)**:
+  1. **Recurring Profile 1:1 Schema Sync**: Ensure `/invoices/recurring/new` uses the exact same calculation, tax breakdown (CGST/SGST/IGST/Cess), HSN lookup, and discount rules as standard `/invoices/new`.
+  2. **Automated Cron Trigger Engine**: Implement `/api/cron/recurring-invoices` executing daily at `00:05 IST` (configured in `vercel.json`). It scans `recurring_invoices` where `status = 'active'` and `next_invoice_date <= CURRENT_DATE`, clones the profile into a formal `invoices` record with sequence auto-incrementing, updates `next_invoice_date`, and auto-emails client with PDF attached via Resend/SMTP.
+  3. **Team Collaborative Workspaces & Kanban**: Upgrade `/crm` and Project modules with shared Kanban boards, task assignment, status drag-and-drop, real-time activity logs, and role-scoped permissions.
+  4. **Strict Audit Trail & Ledger Balancing**: Add immutable audit logging on financial document edits, deletion guards, and verified double-entry ledger balancing for GST and accounting accuracy.
+- **Execution Flow**:
+  `Owner creates recurring profile with next run date` → `Daily Vercel Cron hits /api/cron/recurring-invoices` → `Invoice generated in Supabase with exact taxes` → `Client receives automated email & WhatsApp payment link` → `Payment recorded & ledger updated automatically`.
+- **Dependencies**: `recurring_invoices`, `recurring_invoice_items`, `invoices`, Vercel Cron (`CRON_SECRET`), Resend/SMTP emailer.
+- **Directly Linked Modules**: `/invoices/recurring`, `/api/cron/recurring-invoices`, `lib/pdf.ts`, `/crm`, `/reports`.
+- **Expected Outcome / Results**: 100% automated subscription billing with zero manual invoice drafting and flawless GST compliance.

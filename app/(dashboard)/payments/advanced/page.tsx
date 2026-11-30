@@ -13,7 +13,7 @@ import {
   AlertCircle,
   CheckCircle2,
   XCircle,
-  DollarSign
+  IndianRupee
 } from 'lucide-react'
 import Link from 'next/link'
 import { getUPIDetails, getUnreconciledTransactions, getFailedPayments } from '@/lib/advanced-payment-actions'
@@ -275,7 +275,7 @@ export default async function AdvancedPaymentsPage() {
                   Auto-payment tracking
                 </li>
                 <li className="flex items-center gap-2">
-                  <DollarSign className="h-4 w-4 text-gray-400" />
+                  <IndianRupee className="h-4 w-4 text-gray-400" />
                   ₹{totalPendingInstallments.toLocaleString('en-IN')} pending
                 </li>
               </ul>

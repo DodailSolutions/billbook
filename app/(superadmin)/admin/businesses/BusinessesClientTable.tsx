@@ -138,11 +138,11 @@ export function BusinessesClientTable({ initialBusinesses }: { initialBusinesses
                                                     })
                                                 }}
                                                 title="Click to switch business category/vertical"
-                                                className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-purple-400 dark:hover:border-purple-600 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-all cursor-pointer text-left"
+                                                className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 transition-all cursor-pointer text-left"
                                             >
                                                 <span>{vert?.icon || '🏢'}</span>
                                                 <span>{vert?.name || rawType}</span>
-                                                <Edit className="h-3 w-3 text-slate-400 group-hover:text-purple-600 ml-0.5 opacity-60 group-hover:opacity-100" />
+                                                <Edit className="h-3 w-3 text-slate-400 group-hover:text-blue-600 ml-0.5 opacity-60 group-hover:opacity-100" />
                                             </button>
                                         </td>
                                         <td className="py-3 px-4 text-gray-700 dark:text-gray-300 font-mono text-[11px]">
@@ -158,7 +158,7 @@ export function BusinessesClientTable({ initialBusinesses }: { initialBusinesses
                                             </span>
                                         </td>
                                         <td className="py-3 px-4 text-gray-600 dark:text-gray-400">
-                                            {new Date(business.created_at).toLocaleDateString()}
+                                            {new Date(business.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })}
                                         </td>
                                         <td className="py-3 px-4 text-right">
                                             <button
@@ -171,7 +171,7 @@ export function BusinessesClientTable({ initialBusinesses }: { initialBusinesses
                                                         currentVertical: rawType
                                                     })
                                                 }}
-                                                className="text-purple-600 dark:text-purple-400 hover:underline font-semibold"
+                                                className="text-blue-600 dark:text-blue-400 hover:underline font-semibold"
                                             >
                                                 Switch Vertical
                                             </button>

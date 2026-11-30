@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { Button } from "@/components/ui/Button"
 import { CRMLead, CreateLeadInput, LeadStage, LeadSource, CRMTeamMember } from "@/lib/crm-types"
 import { createLead, updateLead } from "@/lib/crm-actions"
-import { X, Sparkles, User, Building2, Mail, Phone, DollarSign, Calendar, Tag, FileText, Users } from "lucide-react"
+import { X, Sparkles, User, Building2, Mail, Phone, IndianRupee, Calendar, Tag, FileText, Users } from "lucide-react"
 
 interface LeadModalProps {
     isOpen: boolean
@@ -180,7 +180,7 @@ export function LeadModal({ isOpen, onClose, leadToEdit, teamMembers, onSuccess 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1 flex items-center gap-1">
-                                <DollarSign className="h-3 w-3 text-emerald-600" />
+                                <IndianRupee className="h-3 w-3 text-emerald-600" />
                                 Estimated Value (INR)
                             </label>
                             <input

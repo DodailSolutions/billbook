@@ -1,4 +1,4 @@
-import { Building2, Search, TrendingUp, Users, DollarSign } from 'lucide-react'
+import { Building2, Search, TrendingUp, Users, IndianRupee } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -28,10 +28,10 @@ export default async function BusinessesManagementPage() {
                             <span>← Command Center</span>
                         </Link>
                         <span className="text-slate-300 dark:text-slate-700">/</span>
-                        <span className="text-xs font-semibold text-purple-600 dark:text-purple-400">Businesses</span>
+                        <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">Businesses</span>
                     </div>
                     <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                        <Building2 className="h-8 w-8 text-purple-600" />
+                        <Building2 className="h-8 w-8 text-blue-600" />
                         Business Management
                     </h1>
                     <p className="text-gray-600 dark:text-gray-400 mt-2">

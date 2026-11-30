@@ -20,14 +20,14 @@ export default async function SuperAdminLayout({
             <MobileAdminSidebar />
             
             {/* Desktop Sidebar */}
-            <div className="hidden md:block h-screen sticky top-0 z-80">
+            <div className="hidden lg:block h-screen sticky top-0 z-80">
                 <AdminSidebar />
             </div>
             
             {/* Main Content */}
-            <main className="flex-1 min-h-screen bg-linear-to-br from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-                {/* Mobile top padding for fixed header */}
-                <div className="p-4 md:p-8 pt-20 md:pt-8 pb-24 md:pb-8">
+            <main className="flex-1 min-w-0 min-h-screen bg-linear-to-br from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+                {/* Mobile/tablet top padding for fixed header */}
+                <div className="p-4 md:p-8 pt-20 lg:pt-8 pb-24 lg:pb-8">
                     {children}
                 </div>
             </main>

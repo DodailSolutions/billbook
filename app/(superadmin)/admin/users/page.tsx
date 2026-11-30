@@ -38,8 +38,8 @@ function StatCard({
             text: 'text-rose-600 dark:text-rose-400'
         },
         purple: {
-            bg: 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400',
-            text: 'text-purple-600 dark:text-purple-400'
+            bg: 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400',
+            text: 'text-blue-600 dark:text-blue-400'
         },
         amber: {
             bg: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
@@ -70,7 +70,7 @@ function StatCard({
                 <div className="flex items-center justify-between text-xs mt-1">
                     <span className="text-slate-500 dark:text-slate-400 text-[11px] truncate">{description}</span>
                     {badge && (
-                        <span className="font-semibold text-[10px] text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 px-1.5 py-0.5 rounded-md shrink-0">
+                        <span className="font-semibold text-[10px] text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 px-1.5 py-0.5 rounded-md shrink-0">
                             {badge}
                         </span>
                     )}

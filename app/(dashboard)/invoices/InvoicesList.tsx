@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { Trash2, Eye, Download, Loader2, DollarSign, X, ChevronDown } from "lucide-react"
+import { Trash2, Eye, Download, Loader2, IndianRupee, X, ChevronDown } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/Card"
 import { Button } from "@/components/ui/Button"
 import { deleteInvoice, updateInvoiceStatus } from "./actions"
@@ -171,7 +171,7 @@ function QuickPaymentModal({ invoice, onClose, onSuccess }: QuickPaymentModalPro
 
                     <div className="flex gap-2 pt-1">
                         <Button type="submit" disabled={submitting} className="flex-1 rounded-lg bg-green-600 hover:bg-green-700 gap-2">
-                            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <DollarSign className="h-4 w-4" />}
+                            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <IndianRupee className="h-4 w-4" />}
                             {submitting ? 'Recording…' : 'Record Payment'}
                         </Button>
                         <Button type="button" variant="outline" onClick={onClose} className="rounded-lg px-4">Cancel</Button>
@@ -441,7 +441,7 @@ export function InvoicesList({ invoices }: InvoicesListProps) {
                                         onClick={() => setQuickPaymentInvoice(invoice)}
                                         className="text-green-600 hover:text-green-700 hover:bg-green-50 border-green-200"
                                     >
-                                        <DollarSign className="h-4 w-4" />
+                                        <IndianRupee className="h-4 w-4" />
                                     </Button>
                                 )}
 
@@ -552,7 +552,7 @@ export function InvoicesList({ invoices }: InvoicesListProps) {
                                             onClick={() => setQuickPaymentInvoice(invoice)}
                                             className="text-green-600 hover:text-green-700 hover:bg-green-50 border-green-200"
                                         >
-                                            <DollarSign className="h-4 w-4" />
+                                            <IndianRupee className="h-4 w-4" />
                                         </Button>
                                     )}
 

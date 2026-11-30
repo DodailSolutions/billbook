@@ -69,8 +69,8 @@ export default function SettingsPage() {
             description: 'Purge edge cache, tune image compression, and adjust query latency thresholds',
             icon: Zap,
             href: '/admin/settings/performance',
-            color: 'text-purple-600',
-            bgColor: 'bg-purple-50 dark:bg-purple-900/20'
+            color: 'text-blue-600',
+            bgColor: 'bg-blue-50 dark:bg-blue-900/20'
         }
     ]
 

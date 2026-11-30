@@ -7,7 +7,7 @@ import { getEmployees, processPayrollRun, getMonthlyAttendance } from '@/lib/pay
 import { Employee, AttendanceRecord } from '@/lib/payroll-types'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent } from '@/components/ui/Card'
-import { ArrowLeft, Play, CheckCircle2, AlertCircle, DollarSign, Users, ShieldCheck, CalendarClock } from 'lucide-react'
+import { ArrowLeft, Play, CheckCircle2, AlertCircle, IndianRupee, Users, ShieldCheck, CalendarClock } from 'lucide-react'
 import { MigrationBanner } from '@/components/MigrationBanner'
 
 export default function RunPayrollPage() {

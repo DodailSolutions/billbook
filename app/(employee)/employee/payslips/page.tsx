@@ -50,15 +50,15 @@ export default function EmployeePayslipsPage() {
             </div>
 
             {/* Payslips List Card */}
-            <Card className="border-gray-100 shadow-xs">
+            <Card className="border-gray-100 shadow-xs min-w-0">
                 <CardHeader className="p-5 border-b border-gray-100">
-                    <CardTitle className="text-xs font-bold text-gray-705 uppercase tracking-wider">Processed Payslips</CardTitle>
+                    <CardTitle className="text-xs font-bold text-gray-700 uppercase tracking-wider">Processed Payslips</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs border-collapse">
                             <thead>
-                                <tr className="bg-slate-50 border-b border-slate-200/80 text-gray-450 font-semibold uppercase tracking-wider">
+                                <tr className="bg-slate-50 border-b border-slate-200/80 text-gray-500 font-semibold uppercase tracking-wider">
                                     <th className="p-4">Pay Period</th>
                                     <th className="p-4">Gross Earnings</th>
                                     <th className="p-4">Deductions</th>

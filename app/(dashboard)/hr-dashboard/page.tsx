@@ -8,7 +8,7 @@ import {
     Clock, 
     Video, 
     Activity, 
-    DollarSign, 
+    IndianRupee, 
     CheckCircle2, 
     AlertCircle, 
     ArrowRight, 
@@ -544,7 +544,7 @@ export default function HrDashboardPage() {
                 <Card className="border-slate-200 shadow-xs bg-white flex flex-col justify-between">
                     <CardHeader className="pb-3">
                         <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2">
-                            <DollarSign className="w-5 h-5" />
+                            <IndianRupee className="w-5 h-5" />
                         </div>
                         <CardTitle className="text-base font-bold text-slate-900">
                             Payroll & Compensation
@@ -557,7 +557,7 @@ export default function HrDashboardPage() {
                         <Link href="/payroll/run" className="block p-2.5 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                    <DollarSign className="w-4 h-4 text-emerald-600" />
+                                    <IndianRupee className="w-4 h-4 text-emerald-600" />
                                     <span className="text-xs font-semibold text-slate-800">Run Monthly Payroll</span>
                                 </div>
                                 <span className="text-xs text-slate-400">→</span>
