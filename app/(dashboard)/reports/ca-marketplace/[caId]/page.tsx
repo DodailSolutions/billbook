@@ -1,20 +1,23 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { Card } from '@/components/ui/Card'
 
 /**
  * Redirect page for old CA Profile route
  * This page redirects to the new standalone CA Profile at /ca-marketplace/[caId]
  */
-export default function CAProfileRedirect({ params }: { params: { caId: string } }) {
+export default function CAProfileRedirect() {
   const router = useRouter()
+  const params = useParams<{ caId: string }>()
+  const caId = params?.caId || ''
 
   useEffect(() => {
+    if (!caId) return
     // Redirect to the new standalone CA profile
-    router.replace(`/ca-marketplace/${params.caId}`)
-  }, [router, params.caId])
+    router.replace(`/ca-marketplace/${caId}`)
+  }, [router, caId])
 
   return (
     <div className="container max-w-6xl mx-auto py-16 px-4">

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
+import { useParams } from 'next/navigation'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import RequestDataAccess from '@/components/RequestDataAccess'
@@ -22,7 +23,9 @@ import {
   FileText,
 } from 'lucide-react'
 
-export default function CADataAccessPage({ params }: { params: { clientId: string } }) {
+export default function CADataAccessPage() {
+  const params = useParams<{ clientId: string }>()
+  const clientId = params?.clientId || ''
   const [requests, setRequests] = useState<
     (CADataAccessRequest & { client_name: string; engagement_type: string })[]
   >([])
@@ -33,10 +36,11 @@ export default function CADataAccessPage({ params }: { params: { clientId: strin
   const [engagementId, setEngagementId] = useState<string | null>(null)
 
   const loadData = useCallback(async () => {
+    if (!clientId) return
     setLoading(true)
     const [requestsData, accessData] = await Promise.all([
       getCADataAccessRequests(),
-      getCAActiveAccess(params.clientId),
+      getCAActiveAccess(clientId),
     ])
     setRequests(requestsData)
     setActiveAccess(accessData)
@@ -50,7 +54,7 @@ export default function CADataAccessPage({ params }: { params: { clientId: strin
     }
     
     setLoading(false)
-  }, [params.clientId])
+  }, [clientId])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -85,7 +89,7 @@ export default function CADataAccessPage({ params }: { params: { clientId: strin
 
   return (
     <div className="container max-w-6xl mx-auto py-8 px-4">
-      <Link href={`/ca-dashboard/clients/${params.clientId}`}>
+      <Link href={`/ca-dashboard/clients/${clientId}`}>
         <Button variant="ghost" className="mb-6">
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Client
@@ -113,7 +117,7 @@ export default function CADataAccessPage({ params }: { params: { clientId: strin
       ) : (
         <div className="mb-6">
           <RequestDataAccess
-            engagementId={engagementId || params.clientId} // Use engagement ID or client ID as fallback
+            engagementId={engagementId || clientId} // Use engagement ID or client ID as fallback
             hasCompletedPayment={paymentVerified}
             onSuccess={() => {
               setShowRequestForm(false)

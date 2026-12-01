@@ -1,19 +1,20 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import { getCAClients } from '@/lib/gst-advanced-actions'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/Button'
-import { ArrowLeft, AlertTriangle, FileText, IndianRupee, Activity, Shield, Brain } from 'lucide-react'
+import { ArrowLeft, AlertTriangle, FileText, IndianRupee, Activity, Shield, Brain, FolderOpen } from 'lucide-react'
 import Link from 'next/link'
 
 interface ClientDetailsPageProps {
-  params: {
+  params: Promise<{
     clientId: string
-  }
+  }>
 }
 
 export default async function ClientDetailsPage({ params }: ClientDetailsPageProps) {
+  const { clientId } = await params
   const supabase = await createClient()
   const { data: { user }, error: userError } = await supabase.auth.getUser()
 
@@ -22,25 +23,27 @@ export default async function ClientDetailsPage({ params }: ClientDetailsPagePro
   }
 
   const clients = await getCAClients()
-  const client = clients.find(c => c.client_user_id === params.clientId)
+  const client = clients.find(c => c.client_user_id === clientId)
 
   if (!client) {
     notFound()
   }
 
+  const dataClient = process.env.SUPABASE_SERVICE_ROLE_KEY ? await createAdminClient() : supabase
+
   // Get client's invoices
-  const { data: invoices } = await supabase
+  const { data: invoices } = await dataClient
     .from('invoices')
     .select('*')
-    .eq('user_id', params.clientId)
+    .eq('user_id', clientId)
     .order('created_at', { ascending: false })
     .limit(10)
 
   // Get client's alerts
-  const { data: alerts } = await supabase
+  const { data: alerts } = await dataClient
     .from('gst_mismatch_alerts')
     .select('*')
-    .eq('user_id', params.clientId)
+    .eq('user_id', clientId)
     .eq('status', 'open')
     .order('created_at', { ascending: false })
 
@@ -214,11 +217,11 @@ export default async function ClientDetailsPage({ params }: ClientDetailsPagePro
                     </Badge>
                   </div>
                   <p className="text-sm text-gray-900 dark:text-white font-medium">
-                    {alert.alert_message}
+                    {alert.description || alert.alert_message}
                   </p>
-                  {alert.resolution_steps && (
+                  {(alert.recommended_action || alert.resolution_steps) && (
                     <p className="text-xs text-gray-600 mt-1">
-                      {alert.resolution_steps}
+                      {alert.recommended_action || alert.resolution_steps}
                     </p>
                   )}
                 </div>
@@ -236,7 +239,7 @@ export default async function ClientDetailsPage({ params }: ClientDetailsPagePro
               <CardTitle>Recent Invoices</CardTitle>
               <CardDescription>Latest invoices from this client</CardDescription>
             </div>
-            <Link href={`/ca-dashboard/clients/${params.clientId}/invoices`}>
+            <Link href={`/ca-dashboard/clients/${clientId}/invoices`}>
               <Button variant="ghost" size="sm">
                 View All
               </Button>
@@ -267,13 +270,13 @@ export default async function ClientDetailsPage({ params }: ClientDetailsPagePro
                   <div className="text-right">
                     <div className="font-bold text-gray-900 dark:text-white flex items-center gap-1">
                       <IndianRupee className="h-4 w-4" />
-                      {invoice.total_amount.toLocaleString('en-IN')}
+                      {Number(invoice.total ?? invoice.total_amount ?? 0).toLocaleString('en-IN')}
                     </div>
                     <Badge
-                      variant={invoice.payment_status === 'paid' ? 'default' : 'secondary'}
+                      variant={(invoice.status || invoice.payment_status) === 'paid' ? 'default' : 'secondary'}
                       className="mt-1"
                     >
-                      {invoice.payment_status}
+                      {invoice.status || invoice.payment_status || 'draft'}
                     </Badge>
                   </div>
                 </div>
@@ -289,35 +292,41 @@ export default async function ClientDetailsPage({ params }: ClientDetailsPagePro
           <CardTitle>Quick Actions</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <Link href={`/ca-dashboard/clients/${params.clientId}/ai-audit`}>
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            <Link href={`/ca-dashboard/clients/${clientId}/ai-audit`}>
               <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-700 dark:hover:bg-blue-600">
                 <Brain className="h-4 w-4 mr-2" />
                 AI Audit
               </Button>
             </Link>
-            <Link href={`/ca-dashboard/clients/${params.clientId}/reports`}>
-              <Button variant="outline" className="w-full">
-                <FileText className="h-4 w-4 mr-2" />
-                Reports
-              </Button>
-            </Link>
-            <Link href={`/ca-dashboard/clients/${params.clientId}/gst`}>
+            <Link href={`/ca-dashboard/clients/${clientId}/gst`}>
               <Button variant="outline" className="w-full">
                 <Shield className="h-4 w-4 mr-2" />
                 GST Returns
               </Button>
             </Link>
-            <a href={`/api/bookkeeping/tally-export?clientId=${params.clientId}`} download>
+            <Link href={`/ca-dashboard/clients/${clientId}/documents`}>
+              <Button variant="outline" className="w-full">
+                <FolderOpen className="h-4 w-4 mr-2" />
+                Document Vault
+              </Button>
+            </Link>
+            <Link href={`/ca-dashboard/clients/${clientId}/reports`}>
+              <Button variant="outline" className="w-full">
+                <FileText className="h-4 w-4 mr-2" />
+                Reports
+              </Button>
+            </Link>
+            <a href={`/api/bookkeeping/tally-export?clientId=${clientId}`} download>
               <Button variant="outline" className="w-full border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-300">
                 <IndianRupee className="h-4 w-4 mr-2 text-emerald-600" />
                 Tally XML
               </Button>
             </a>
-            <Link href={`/ca-dashboard/clients/${params.clientId}/activity`}>
+            <Link href={`/ca-dashboard/clients/${clientId}/data-access`}>
               <Button variant="outline" className="w-full">
                 <Activity className="h-4 w-4 mr-2" />
-                Activity Log
+                Data Access
               </Button>
             </Link>
           </div>

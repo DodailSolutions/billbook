@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -23,8 +23,10 @@ import {
   Award,
 } from 'lucide-react'
 
-export default function ProposalsPage({ params }: { params: { requestId: string } }) {
+export default function ProposalsPage() {
   const router = useRouter()
+  const params = useParams<{ requestId: string }>()
+  const requestId = params?.requestId || ''
   const [request, setRequest] = useState<CAHireRequest | null>(null)
   const [proposals, setProposals] = useState<Array<CAProposal & { ca_professional: CAProfessional }>>([])
   const [loading, setLoading] = useState(true)
@@ -37,15 +39,16 @@ export default function ProposalsPage({ params }: { params: { requestId: string 
   })
 
   const loadData = useCallback(async () => {
+    if (!requestId) return
     setLoading(true)
     const [requestData, proposalsData] = await Promise.all([
-      getHireRequest(params.requestId),
-      getProposalsForRequest(params.requestId),
+      getHireRequest(requestId),
+      getProposalsForRequest(requestId),
     ])
     setRequest(requestData)
     setProposals(proposalsData)
     setLoading(false)
-  }, [params.requestId])
+  }, [requestId])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

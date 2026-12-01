@@ -1,6 +1,6 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createAdminClient } from '@/lib/supabase/server'
 import type {
   CAPayment,
   CADataAccessRequest,
@@ -277,9 +277,6 @@ export async function getCADataAccessRequests(): Promise<
     .select(
       `
       *,
-      businesses!ca_data_access_requests_user_id_fkey (
-        business_name
-      ),
       ca_engagements!ca_data_access_requests_engagement_id_fkey (
         engagement_type
       )
@@ -289,14 +286,31 @@ export async function getCADataAccessRequests(): Promise<
     .order('created_at', { ascending: false })
 
   if (error) {
-    console.error('Error fetching CA access requests:', error)
+    // Gracefully handle environments where ca_data_access_requests migration has not been applied yet
+    if (!error.message?.includes('schema cache')) {
+      console.error('Error fetching CA access requests:', error)
+    }
     return []
+  }
+
+  const clientIds = Array.from(new Set((data || []).map((item) => item.user_id).filter(Boolean)))
+  const clientNameMap = new Map<string, string>()
+
+  if (clientIds.length > 0 && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const admin = await createAdminClient()
+    const { data: profiles } = await admin
+      .from('user_profiles')
+      .select('id, business_name, business_email')
+      .in('id', clientIds)
+    for (const p of profiles || []) {
+      clientNameMap.set(p.id, p.business_name || p.business_email || 'Client')
+    }
   }
 
   return (
     data?.map((item) => ({
       ...item,
-      client_name: item.businesses?.business_name || 'Client',
+      client_name: clientNameMap.get(item.user_id) || 'Client',
       engagement_type: item.ca_engagements?.engagement_type || 'Unknown',
     })) || []
   )

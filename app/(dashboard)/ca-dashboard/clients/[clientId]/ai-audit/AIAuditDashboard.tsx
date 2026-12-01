@@ -98,17 +98,19 @@ export function AIAuditDashboard({
     // Reconcile invoices with mock GSTR filings
     const gstData = invoices.map((inv, idx) => {
       // Let's create matches and mismatches
+      const invAmount = Number(inv.total ?? inv.total_amount ?? 0)
+      const gstPct = Number(inv.gst_percentage || 18)
       const matchType = idx % 5 === 0 ? 'mismatch' : idx % 7 === 0 ? 'missing_books' : 'matched'
-      const invoiceGst = (inv.total_amount * (inv.gst_percentage || 18)) / (100 + (inv.gst_percentage || 18))
+      const invoiceGst = Number(inv.gst_amount ?? ((invAmount * gstPct) / (100 + gstPct)))
       
       return {
         id: inv.id,
         invoice_number: inv.invoice_number,
         invoice_date: inv.invoice_date,
-        books_amount: inv.total_amount,
+        books_amount: invAmount,
         books_gst: invoiceGst,
         gstin: inv.customer_gstin || '27AABCU1234F1Z1',
-        gstr1_amount: matchType === 'mismatch' ? inv.total_amount * 0.95 : matchType === 'missing_books' ? 0 : inv.total_amount,
+        gstr1_amount: matchType === 'mismatch' ? invAmount * 0.95 : matchType === 'missing_books' ? 0 : invAmount,
         gstr1_gst: matchType === 'mismatch' ? invoiceGst * 0.95 : matchType === 'missing_books' ? 0 : invoiceGst,
         status: matchType,
         difference: matchType === 'mismatch' ? invoiceGst * 0.05 : matchType === 'missing_books' ? -invoiceGst : 0

@@ -1,0 +1,249 @@
+[
+  {
+    "id": "mem-MEMORY-chmi-project-memory",
+    "key": "chmi-project-memory",
+    "content": "- [Project overview](project_chmi.md) — Streamlit cattle disease detection app, single-file app.py, TFLite ensemble",
+    "summary": "CHMI Project Memory",
+    "namespace": "core",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-April-2026-CHMI-release/memory/MEMORY.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893874
+  },
+  {
+    "id": "mem-project_chmi----",
+    "key": "-",
+    "content": "name: project-chmi\ndescription: \"CHMI Cattle Health Monitor — Streamlit app structure, bugs fixed, features added\"\nmetadata: \n  node_type: memory\n  type: project\n  originSessionId: 3a5a5a16-8f56-4e4e-bf4f-f80b3464c4ff\n---\n\nCHMI is a Python/Streamlit single-file app (`app.py`, ~1490 lines) for AI-powered cattle disease detection deployed in rural Telangana.\n\n**Why:** Field diagnosis tool for farmers/vets to detect FMD and LSD using on-device TFLite models.\n\n**How to apply:** When making changes, ",
+    "summary": "---",
+    "namespace": "project_chmi",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-April-2026-CHMI-release/memory/project_chmi.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893875
+  },
+  {
+    "id": "mem-project_chmi-stack",
+    "key": "stack",
+    "content": "- Streamlit 1.50 + streamlit-geolocation\n- TensorFlow Lite (cow autoencoder for image validation + 5-model soft-voting ensemble)\n- SMSCountry API for OTP (credentials in `.streamlit/secrets.toml`)\n- fpdf2 for PDF report generation (added May 2026)\n- CSV files: `veternary_doctors.csv`, `gopalamitra.csv`, `districts.csv`\n- LSD Models folder is empty (placeholder only) — LSD detection is non-functional",
+    "summary": "Stack",
+    "namespace": "project_chmi",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-April-2026-CHMI-release/memory/project_chmi.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893875
+  },
+  {
+    "id": "mem-project_chmi-bugs-fixed--may-2026-",
+    "key": "bugs-fixed-may-2026-",
+    "content": "- B1: `prediction_done` was reset on every render (inside render loop) — removed\n- B2: `age = 0.0` was falsy, failing validation — fixed with `age >= 0` check\n- B3: Raw exception message `{e}` was shown to users — replaced with generic message\n- B4: Hardcoded SMS API credentials as fallback in source — removed fallbacks",
+    "summary": "Bugs Fixed (May 2026)",
+    "namespace": "project_chmi",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-April-2026-CHMI-release/memory/project_chmi.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893875
+  },
+  {
+    "id": "mem-project_chmi-features-added--may-2026-",
+    "key": "features-added-may-2026-",
+    "content": "- PDF report download (fpdf2) after successful prediction\n- Scan history (in-session, shown in expander with Clear button)\n- \"Analyze Another Cattle\" button to reset state after prediction\n- Map view (st.map) when GPS coords are available\n- Bilingual guidelines via st.tabs (English | Telugu) instead of wall of text\n- Language toggle in sidebar (EN/తెలుగు) — controls guideline tab default",
+    "summary": "Features Added (May 2026)",
+    "namespace": "project_chmi",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-April-2026-CHMI-release/memory/project_chmi.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893875
+  },
+  {
+    "id": "mem-MEMORY-memory-index",
+    "key": "memory-index",
+    "content": "- [Ravitej's profile](ravitej-profile.md) — real role (UX/UI Solutions Consultant, Dodail founder), stack, products; NOT a designer at HTC",
+    "summary": "Memory Index",
+    "namespace": "core",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-Ravitejm/memory/MEMORY.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893884
+  },
+  {
+    "id": "mem-ravitej-profile----",
+    "key": "-",
+    "content": "name: ravitej-profile\ndescription: \"Ravitej Mathurthi's real professional profile (role, stack, company, products)\"\nmetadata: \n  node_type: memory\n  type: user\n  originSessionId: fff244f2-23a6-426a-9c30-37065133ab32\n---\n\nRavitej Mathurthi is a **UX/UI Solutions Consultant · Frontend Developer · Design Systems Architect** with 10+ years experience, based in Hyderabad, India. NOT a \"Senior UI/UX Designer\" and does NOT work at HTC (an earlier resume filename was misleading — he is applying, not emp",
+    "summary": "---",
+    "namespace": "ravitej-profile",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-Ravitejm/memory/ravitej-profile.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893884
+  },
+  {
+    "id": "mem-MEMORY----supabase-key-rotation--supa",
+    "key": "-supabase-key-rotation-supabase-key-rotation-md-se",
+    "content": "- [Supabase migrations pending](supabase-migrations-pending.md) — CMS tables were missing; data only in local JSON until migrations run\n- [Shell writes blocked, use Node](shell-writes-blocked-use-node.md) — touch/cp/rm fail in the project; node fs and Write/Edit work\n- [Brand and UI decisions](brand-and-ui-decisions.md) — logo orange #FA5B0F, white text on orange buttons, particle corporate building; ask before merging to main",
+    "summary": "- [Supabase key rotation](supabase-key-rotation.md) — service-role key leaked in git history; user must rotate",
+    "namespace": "core",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-dodail2-0/memory/MEMORY.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893887
+  },
+  {
+    "id": "mem-brand-and-ui-decisions----",
+    "key": "-",
+    "content": "name: brand-and-ui-decisions\ndescription: \"Design decisions the user made for the Dodail site (logo orange, white text on orange buttons, particle building, deploy flow) — do not undo without asking\"\nmetadata:\n  node_type: memory\n  type: feedback\n  originSessionId: abe0cd0d-6cdf-4b56-ae92-61577944b985\n  modified: 2026-10-29T13:07:16.180Z\n---\n\nDecisions the user made explicitly during the 2026-10-29 sessions:\n\n- **Brand orange is the logo orange `#FA5B0F`** (sampled from `public/brand/dodail-logo",
+    "summary": "---",
+    "namespace": "brand-and-ui-decisions",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-dodail2-0/memory/brand-and-ui-decisions.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893887
+  },
+  {
+    "id": "mem-shell-writes-blocked-use-node----",
+    "key": "-",
+    "content": "name: shell-writes-blocked-use-node\ndescription: \"In this project, coreutils (touch/cp/rm/mkdir) get \\\"Operation not permitted\\\" but Node fs and the Write/Edit tools work\"\nmetadata:\n  node_type: memory\n  type: reference\n  originSessionId: 50991fe0-93ed-4b85-92a5-9cfc5283e0fc\n  modified: 2026-10-20T16:07:43.351Z\n---\n\nIn the dodail2.0 sessions the Bash tool could not create, copy or delete files inside the project with\n`touch`, `cp`, `mv`, `rm`, `mkdir` (also from the Terminal-panel tab and with t",
+    "summary": "---",
+    "namespace": "shell-writes-blocked-use-node",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-dodail2-0/memory/shell-writes-blocked-use-node.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893888
+  },
+  {
+    "id": "mem-supabase-key-rotation----",
+    "key": "-",
+    "content": "name: supabase-key-rotation\ndescription: Supabase service-role key was hardcoded and pushed to GitHub; removed from code 2026-10-10 but must be rotated by the user\nmetadata:\n  node_type: memory\n  type: project\n  originSessionId: 10170712-9dcf-40ba-9483-9d40b6d67698\n  modified: 2026-10-10T08:57:19.851Z\n---\n\nOn 2026-10-10 a hardcoded Supabase service-role key was found in `src/lib/supabase.ts` (commit 5529439, pushed to github.com/DodailSolutions/dodail2). It was removed from the code, which now r",
+    "summary": "---",
+    "namespace": "supabase-key-rotation",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-dodail2-0/memory/supabase-key-rotation.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893889
+  },
+  {
+    "id": "mem-supabase-migrations-pending----",
+    "key": "-",
+    "content": "name: supabase-migrations-pending\ndescription: As of 2026-10-10 none of the CMS tables existed in Supabase; all CMS data lived in local JSON files\nmetadata:\n  node_type: memory\n  type: project\n  originSessionId: 10170712-9dcf-40ba-9483-9d40b6d67698\n  modified: 2026-10-10T09:39:55.426Z\n---\n\nOn 2026-10-10 the Supabase project had none of the CMS tables (site_content, blog_posts, pages, page_revisions, media_assets, site_content_revisions), so every CMS edit was saved only to local JSON files (cms-",
+    "summary": "---",
+    "namespace": "supabase-migrations-pending",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-dodail2-0/memory/supabase-migrations-pending.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893890
+  },
+  {
+    "id": "mem-MEMORY-memory-index",
+    "key": "memory-index",
+    "content": "- [Dodail WP server constraints](dodail-wp-server-constraints.md) — host WAF (406) + destructive on-write malware scanner + Novamira PHP-write sandbox; how to work around it\n- [Dodail Motion & Site Toolkit](dodail-motion-toolkit.md) — motion plugin on dodail.com: structure, settings, feature state (hero + cards done), what's still open\n- [Dodail static homepage deploy](dodail-static-homepage-deploy.md) — the real build served 100%-identical at /ai via dodail-homepage plugin; reliable WAF-safe up",
+    "summary": "Memory Index",
+    "namespace": "core",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-dodailmcp/memory/MEMORY.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893892
+  },
+  {
+    "id": "mem-dodail-motion-engine-plugin----",
+    "key": "-",
+    "content": "name: dodail-motion-engine-plugin\ndescription: Dodail Motion Engine plugin — loads site.css/motion.js/hero3d + pre-paint boot on the Elementor homepage so all animations (incl three.js) work; why the HTML-widget embed broke them\nmetadata:\n  node_type: memory\n  type: project\n  originSessionId: 9b1e11d3-d761-4d80-9e90-a100a5bc9200\n  modified: 2026-10-24T22:35:25.290Z\n---\n\n**Problem:** After embedding the build in an Elementor HTML widget (see [[dodail-static-homepage-deploy]]), animations died. Ro",
+    "summary": "---",
+    "namespace": "dodail-motion-engine-plugin",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-dodailmcp/memory/dodail-motion-engine-plugin.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893893
+  },
+  {
+    "id": "mem-dodail-motion-toolkit----",
+    "key": "-",
+    "content": "name: dodail-motion-toolkit\ndescription: \"Dodail Motion & Site Toolkit WordPress plugin — structure, feature state, and how it is built on the live site\"\nmetadata:\n  node_type: memory\n  type: project\n  originSessionId: 4728f0bd-819c-41fd-8373-130609a477fd\n  modified: 2026-10-24T12:23:30.289Z\n---\n\nWordPress plugin on dodail.com/ai, built live via Novamira MCP (no local source). Dir: `wp-content/plugins/dodail-motion-toolkit/`. Active, header version 0.1.0. Purpose: scoped, accessible motion syste",
+    "summary": "---",
+    "namespace": "dodail-motion-toolkit",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-dodailmcp/memory/dodail-motion-toolkit.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893894
+  },
+  {
+    "id": "mem-dodail-static-homepage-deploy----",
+    "key": "-",
+    "content": "name: dodail-static-homepage-deploy\ndescription: How the hand-built static homepage is deployed to dodail.com/ai (bundle + dodail-homepage plugin) and the reliable binary-upload method past the WAF\nmetadata:\n  node_type: memory\n  type: project\n  originSessionId: 9b1e11d3-d761-4d80-9e90-a100a5bc9200\n  modified: 2026-10-24T21:20:17.380Z\n---\n\nThe client's finished homepage is a self-contained static build (`~/Desktop/dodailmcp/dodail 2/` == `Downloads/dodail-homepage (2).zip`, byte-identical): 20 s",
+    "summary": "---",
+    "namespace": "dodail-static-homepage-deploy",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-dodailmcp/memory/dodail-static-homepage-deploy.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893895
+  },
+  {
+    "id": "mem-dodail-works-plugin----",
+    "key": "-",
+    "content": "name: dodail-works-plugin\ndescription: \"Dodail Works plugin on dodail.com/ai — CPT \\\"Our Works\\\" for projects with hover scroll-through landing preview, shortcode and REST\"\nmetadata:\n  node_type: memory\n  type: project\n  originSessionId: 9b1e11d3-d761-4d80-9e90-a100a5bc9200\n  modified: 2026-10-24T21:29:55.167Z\n---\n\nPlugin `dodail-works` (active, built 2026-10-25) adds an admin sidebar menu **Our Works** for the agency's projects. See [[dodail-static-homepage-deploy]] for the deploy method (text-",
+    "summary": "---",
+    "namespace": "dodail-works-plugin",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-dodailmcp/memory/dodail-works-plugin.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893895
+  },
+  {
+    "id": "mem-dodail-wp-server-constraints----",
+    "key": "-",
+    "content": "name: dodail-wp-server-constraints\ndescription: dodail.com/ai WordPress host has a WAF + destructive on-write malware scanner that blocks/corrupts PHP writes\nmetadata:\n  node_type: memory\n  type: project\n  originSessionId: 1d0f3565-5a36-4781-975e-39c90b222af3\n  modified: 2026-10-24T12:23:38.253Z\n---\n\nSite: https://dodail.com/ai (WP 7.1.3, PHP 8.1.34, Hello Elementor, Elementor 4.3.5 free — no Pro). Operated via Novamira MCP bridge (`novamira/execute-php`, file tools) as user `admin` (ID 1). Elem",
+    "summary": "---",
+    "namespace": "dodail-wp-server-constraints",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-dodailmcp/memory/dodail-wp-server-constraints.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893896
+  },
+  {
+    "id": "mem-supabase-kv-store-dependency----",
+    "key": "-",
+    "content": "name: supabase-kv-store-dependency\ndescription: The whole CMS/admin depends on a Supabase kv_store table that must be provisioned manually\nmetadata: \n  node_type: memory\n  type: project\n  originSessionId: 2f029b1a-d03d-4220-8142-e94fe01a9b2b\n---\n\nThe Safe Kids site stores all CMS/doctors/branches/appointments/newsletter data in a single Supabase `kv_store` table (plus `admin_credentials`), created by `supabase/migration.sql`. As of 2026-06-15 this table was **not yet provisioned** in the project",
+    "summary": "---",
+    "namespace": "supabase-kv-store-dependency",
+    "type": "semantic",
+    "metadata": {
+      "sourceFile": "/Users/ravitejmathurthi/.claude/projects/-Users-ravitejmathurthi-Desktop-safe-kids/memory/supabase-kv-store-dependency.md",
+      "bootstrapped": true
+    },
+    "createdAt": 1796132893901
+  }
+]

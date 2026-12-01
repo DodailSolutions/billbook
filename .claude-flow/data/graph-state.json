@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "updatedAt": 1796132893913,
+  "nodeCount": 18,
+  "nodes": {
+    "mem-MEMORY-chmi-project-memory": {
+      "id": "mem-MEMORY-chmi-project-memory",
+      "category": "core",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893874
+    },
+    "mem-project_chmi----": {
+      "id": "mem-project_chmi----",
+      "category": "project_chmi",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893875
+    },
+    "mem-project_chmi-stack": {
+      "id": "mem-project_chmi-stack",
+      "category": "project_chmi",
+      "confidence": 0.53,
+      "accessCount": 1,
+      "createdAt": 1796132893875
+    },
+    "mem-project_chmi-bugs-fixed--may-2026-": {
+      "id": "mem-project_chmi-bugs-fixed--may-2026-",
+      "category": "project_chmi",
+      "confidence": 0.53,
+      "accessCount": 1,
+      "createdAt": 1796132893875
+    },
+    "mem-project_chmi-features-added--may-2026-": {
+      "id": "mem-project_chmi-features-added--may-2026-",
+      "category": "project_chmi",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893875
+    },
+    "mem-MEMORY-memory-index": {
+      "id": "mem-MEMORY-memory-index",
+      "category": "core",
+      "confidence": 0.53,
+      "accessCount": 1,
+      "createdAt": 1796132893892
+    },
+    "mem-ravitej-profile----": {
+      "id": "mem-ravitej-profile----",
+      "category": "ravitej-profile",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893884
+    },
+    "mem-MEMORY----supabase-key-rotation--supa": {
+      "id": "mem-MEMORY----supabase-key-rotation--supa",
+      "category": "core",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893887
+    },
+    "mem-brand-and-ui-decisions----": {
+      "id": "mem-brand-and-ui-decisions----",
+      "category": "brand-and-ui-decisions",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893887
+    },
+    "mem-shell-writes-blocked-use-node----": {
+      "id": "mem-shell-writes-blocked-use-node----",
+      "category": "shell-writes-blocked-use-node",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893888
+    },
+    "mem-supabase-key-rotation----": {
+      "id": "mem-supabase-key-rotation----",
+      "category": "supabase-key-rotation",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893889
+    },
+    "mem-supabase-migrations-pending----": {
+      "id": "mem-supabase-migrations-pending----",
+      "category": "supabase-migrations-pending",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893890
+    },
+    "mem-dodail-motion-engine-plugin----": {
+      "id": "mem-dodail-motion-engine-plugin----",
+      "category": "dodail-motion-engine-plugin",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893893
+    },
+    "mem-dodail-motion-toolkit----": {
+      "id": "mem-dodail-motion-toolkit----",
+      "category": "dodail-motion-toolkit",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893894
+    },
+    "mem-dodail-static-homepage-deploy----": {
+      "id": "mem-dodail-static-homepage-deploy----",
+      "category": "dodail-static-homepage-deploy",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893895
+    },
+    "mem-dodail-works-plugin----": {
+      "id": "mem-dodail-works-plugin----",
+      "category": "dodail-works-plugin",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893895
+    },
+    "mem-dodail-wp-server-constraints----": {
+      "id": "mem-dodail-wp-server-constraints----",
+      "category": "dodail-wp-server-constraints",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893896
+    },
+    "mem-supabase-kv-store-dependency----": {
+      "id": "mem-supabase-kv-store-dependency----",
+      "category": "supabase-kv-store-dependency",
+      "confidence": 0.5,
+      "accessCount": 0,
+      "createdAt": 1796132893901
+    }
+  },
+  "edges": [
+    {
+      "sourceId": "mem-project_chmi----",
+      "targetId": "mem-project_chmi-stack",
+      "type": "temporal",
+      "weight": 0.5
+    },
+    {
+      "sourceId": "mem-project_chmi-stack",
+      "targetId": "mem-project_chmi-bugs-fixed--may-2026-",
+      "type": "temporal",
+      "weight": 0.5
+    },
+    {
+      "sourceId": "mem-project_chmi-bugs-fixed--may-2026-",
+      "targetId": "mem-project_chmi-features-added--may-2026-",
+      "type": "temporal",
+      "weight": 0.5
+    }
+  ],
+  "pageRanks": {
+    "mem-MEMORY-chmi-project-memory": 0.04422992104772701,
+    "mem-project_chmi----": 0.04422992104772701,
+    "mem-project_chmi-stack": 0.08182532768376201,
+    "mem-project_chmi-bugs-fixed--may-2026-": 0.11378146219276358,
+    "mem-project_chmi-features-added--may-2026-": 0.14094439440756923,
+    "mem-MEMORY-memory-index": 0.04422992104772701,
+    "mem-ravitej-profile----": 0.04422992104772701,
+    "mem-MEMORY----supabase-key-rotation--supa": 0.04422992104772701,
+    "mem-brand-and-ui-decisions----": 0.04422992104772701,
+    "mem-shell-writes-blocked-use-node----": 0.04422992104772701,
+    "mem-supabase-key-rotation----": 0.04422992104772701,
+    "mem-supabase-migrations-pending----": 0.04422992104772701,
+    "mem-dodail-motion-engine-plugin----": 0.04422992104772701,
+    "mem-dodail-motion-toolkit----": 0.04422992104772701,
+    "mem-dodail-static-homepage-deploy----": 0.04422992104772701,
+    "mem-dodail-works-plugin----": 0.04422992104772701,
+    "mem-dodail-wp-server-constraints----": 0.04422992104772701,
+    "mem-supabase-kv-store-dependency----": 0.04422992104772701
+  }
+}

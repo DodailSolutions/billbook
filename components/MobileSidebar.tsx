@@ -5,7 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { LayoutDashboard, FileText, Users, Bell, Settings, User, Menu, X, Bot, UserCog, Package, Receipt, Sparkles, BookOpen, MoreHorizontal, ShoppingBag, IndianRupee, Building2, CalendarDays, CalendarOff, Briefcase, UserPlus, Mail, Video, ShieldCheck, Barcode, Zap, Hotel, Palette } from "lucide-react"
+import { LayoutDashboard, FileText, Users, Bell, Settings, User, Menu, X, Bot, UserCog, Package, Receipt, Sparkles, BookOpen, MoreHorizontal, ShoppingBag, IndianRupee, Building2, CalendarDays, CalendarOff, Briefcase, UserPlus, Mail, Video, ShieldCheck, Barcode, Zap, Hotel, Palette, FolderOpen, Inbox } from "lucide-react"
 import { SignOutButton } from "./SignOutButton"
 import { PlanBanner } from "./PlanBanner"
 import { getMyCAProfile } from "@/lib/ca-profile-actions"
@@ -279,12 +279,41 @@ export function MobileSidebar() {
                     href: '/reminders',
                     color: "text-slate-700"
                 },
-                ...(isCA !== null ? [{
-                    label: isCA ? 'CA Dashboard' : 'Hire CA',
-                    icon: isCA ? Briefcase : UserPlus,
-                    href: isCA ? '/ca-dashboard' : '/reports/hire-ca',
-                    color: "text-blue-600"
-                }] : [])
+                ...(isCA === true ? [
+                    {
+                        label: 'CA Dashboard',
+                        icon: Briefcase,
+                        href: '/ca-dashboard',
+                        color: "text-blue-600"
+                    },
+                    {
+                        label: 'CA Leads & Work',
+                        icon: Inbox,
+                        href: '/ca-dashboard/leads',
+                        color: "text-blue-600",
+                        badge: 'NEW'
+                    },
+                    {
+                        label: 'CA Clients & External',
+                        icon: Users,
+                        href: '/ca-dashboard/clients',
+                        color: "text-emerald-600"
+                    }
+                ] : isCA === false ? [
+                    {
+                        label: 'Hire CA',
+                        icon: UserPlus,
+                        href: '/reports/hire-ca',
+                        color: "text-blue-600"
+                    },
+                    {
+                        label: 'CA Document Vault',
+                        icon: FolderOpen,
+                        href: '/reports/documents',
+                        color: "text-emerald-600",
+                        badge: 'NEW'
+                    }
+                ] : [])
             ]
         },
         {
@@ -343,7 +372,7 @@ export function MobileSidebar() {
             {/* Backdrop */}
             {isOpen && (
                 <div 
-                    className="lg:hidden fixed inset-0 bg-black/40 z-40 backdrop-blur-xs"
+                    className="lg:hidden fixed inset-0 bg-black/40 mobile-sidebar-backdrop backdrop-blur-xs"
                     onClick={closeSidebar}
                 />
             )}
@@ -351,7 +380,7 @@ export function MobileSidebar() {
             {/* Mobile Drawer Sidebar */}
             <div
                 className={cn(
-                    "lg:hidden fixed top-0 left-0 bottom-0 z-50 w-72 bg-white text-slate-955 border-r border-slate-200/80 transform transition-transform duration-300 ease-in-out shadow-2xl",
+                    "lg:hidden fixed top-0 left-0 bottom-0 mobile-sidebar-drawer w-72 bg-white text-slate-955 border-r border-slate-200/80 transform transition-transform duration-300 ease-in-out shadow-2xl",
                     isOpen ? "translate-x-0" : "-translate-x-full"
                 )}
             >

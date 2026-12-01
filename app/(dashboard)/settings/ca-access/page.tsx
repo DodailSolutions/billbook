@@ -58,12 +58,20 @@ export default async function CAAccessPage() {
             Manage Chartered Accountant access to your GST data
           </p>
         </div>
-        <Link href="/settings/ca-access/grant">
-          <Button>
-            <UserPlus className="h-4 w-4 mr-2" />
-            Grant CA Access
-          </Button>
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/reports/documents">
+            <Button variant="outline">
+              <FileText className="h-4 w-4 mr-2" />
+              Document Vault
+            </Button>
+          </Link>
+          <Link href="/settings/ca-access/grant">
+            <Button>
+              <UserPlus className="h-4 w-4 mr-2" />
+              Grant CA Access
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Active Access */}
@@ -95,7 +103,9 @@ export default async function CAAccessPage() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className="font-semibold text-gray-900 dark:text-white">
-                          CA Access
+                          {access.ca_profile?.ca_name
+                            ? `${access.ca_profile.ca_name}${access.ca_profile.ca_firm_name ? ` • ${access.ca_profile.ca_firm_name}` : ''}`
+                            : 'CA Access'}
                         </h3>
                         <Badge className={getStatusColor(access.status)}>
                           {access.status.toUpperCase()}

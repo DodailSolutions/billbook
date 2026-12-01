@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/Input'
 import { Mail, ArrowLeft } from 'lucide-react'
 import { resendConfirmationEmail } from '../actions'
 
-export default function ResendConfirmationPage({ searchParams }: { searchParams: { message?: string } }) {
+export default async function ResendConfirmationPage({ searchParams }: { searchParams: Promise<{ message?: string }> }) {
+    const resolvedSearchParams = await searchParams
     return (
         <>
             <Link href="/" className="inline-flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 mb-4">
@@ -23,13 +24,13 @@ export default function ResendConfirmationPage({ searchParams }: { searchParams:
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {searchParams.message && (
+                    {resolvedSearchParams.message && (
                         <div className={`mb-4 p-3 rounded-lg text-sm ${
-                            searchParams.message.includes('sent') || searchParams.message.includes('Check')
+                            resolvedSearchParams.message.includes('sent') || resolvedSearchParams.message.includes('Check')
                                 ? 'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200'
                                 : 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200'
                         }`}>
-                            {searchParams.message}
+                            {resolvedSearchParams.message}
                         </div>
                     )}
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Card } from '@/components/ui/Card'
@@ -26,23 +26,26 @@ import {
   Home,
 } from 'lucide-react'
 
-export default function CAProfilePage({ params }: { params: { caId: string } }) {
+export default function CAProfilePage() {
   const router = useRouter()
+  const params = useParams<{ caId: string }>()
+  const caId = params?.caId || ''
   const [ca, setCA] = useState<CAProfessional | null>(null)
   const [reviews, setReviews] = useState<CAReview[]>([])
   const [loading, setLoading] = useState(true)
   const [showPolicies, setShowPolicies] = useState(false)
 
   const loadProfile = useCallback(async () => {
+    if (!caId) return
     setLoading(true)
     const [caData, reviewsData] = await Promise.all([
-      getCAProfile(params.caId),
-      getCAReviews(params.caId),
+      getCAProfile(caId),
+      getCAReviews(caId),
     ])
     setCA(caData)
     setReviews(reviewsData)
     setLoading(false)
-  }, [params.caId])
+  }, [caId])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

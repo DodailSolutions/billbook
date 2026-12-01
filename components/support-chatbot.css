@@ -1,0 +1,22 @@
+/* Support & Help widget clearance above <lg mobile bottom navigation bar (z-50) */
+.support-chatbot-anchor {
+  bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  right: 1rem;
+  z-index: 60;
+}
+
+@media (min-width: 1024px) {
+  .support-chatbot-anchor {
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: 90;
+  }
+}
+
+.mobile-sidebar-backdrop {
+  z-index: 65;
+}
+
+.mobile-sidebar-drawer {
+  z-index: 70;
+}

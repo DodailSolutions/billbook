@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createAdminClient } from '@/lib/supabase/server'
 import type {
   GSTR1Record,
   GSTR3BRecord,
@@ -1108,9 +1108,11 @@ export async function getClientCAAccess(): Promise<ClientCAAccess[]> {
   const { data: { user }, error: userError } = await supabase.auth.getUser()
   if (userError || !user) return []
 
-  const { data, error } = await supabase
+  const dataClient = process.env.SUPABASE_SERVICE_ROLE_KEY ? await createAdminClient() : supabase
+
+  const { data, error } = await dataClient
     .from('client_ca_access')
-    .select('*, ca_profile:ca_profiles!ca_user_id(*)')
+    .select('*')
     .eq('client_user_id', user.id)
     .order('created_at', { ascending: false })
 
@@ -1119,7 +1121,24 @@ export async function getClientCAAccess(): Promise<ClientCAAccess[]> {
     return []
   }
 
-  return data || []
+  const rows = data || []
+  const caUserIds = Array.from(new Set(rows.map((r) => r.ca_user_id).filter(Boolean)))
+  const caProfileMap = new Map<string, Record<string, unknown>>()
+
+  if (caUserIds.length > 0) {
+    const { data: caProfiles } = await dataClient
+      .from('ca_profiles')
+      .select('*')
+      .in('user_id', caUserIds)
+    for (const p of caProfiles || []) {
+      caProfileMap.set(p.user_id, p)
+    }
+  }
+
+  return rows.map((row) => ({
+    ...row,
+    ca_profile: caProfileMap.get(row.ca_user_id) || undefined,
+  })) as ClientCAAccess[]
 }
 
 /**
@@ -1190,16 +1209,23 @@ export async function getCADashboard(): Promise<CADashboard | null> {
   const clients = await getCAClients()
   const recentActivity = await getCAActivityLog()
 
-  // Count alerts across all clients
+  // Count alerts across all clients (use admin client after verifying client_ca_access via getCAClients)
   const supabase = await createClient()
-  const { data: alerts } = await supabase
-    .from('gst_mismatch_alerts')
-    .select('severity, user_id')
-    .in('user_id', clients.map(c => c.client_user_id))
-    .eq('status', 'open')
+  const clientIds = clients.map(c => c.client_user_id)
+  let totalAlerts = 0
+  let criticalAlerts = 0
 
-  const totalAlerts = alerts?.length || 0
-  const criticalAlerts = alerts?.filter(a => a.severity === 'critical').length || 0
+  if (clientIds.length > 0) {
+    const dataClient = process.env.SUPABASE_SERVICE_ROLE_KEY ? await createAdminClient() : supabase
+    const { data: alerts } = await dataClient
+      .from('gst_mismatch_alerts')
+      .select('severity, user_id')
+      .in('user_id', clientIds)
+      .eq('status', 'open')
+
+    totalAlerts = alerts?.length || 0
+    criticalAlerts = alerts?.filter(a => a.severity === 'critical').length || 0
+  }
 
   return {
     ca_profile: caProfile,

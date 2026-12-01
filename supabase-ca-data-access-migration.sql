@@ -88,12 +88,15 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Apply updated_at triggers
+DROP TRIGGER IF EXISTS update_ca_payments_updated_at ON ca_payments;
 CREATE TRIGGER update_ca_payments_updated_at BEFORE UPDATE ON ca_payments
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_ca_data_requests_updated_at ON ca_data_access_requests;
 CREATE TRIGGER update_ca_data_requests_updated_at BEFORE UPDATE ON ca_data_access_requests
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_ca_data_access_updated_at ON ca_data_access;
 CREATE TRIGGER update_ca_data_access_updated_at BEFORE UPDATE ON ca_data_access
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
@@ -102,10 +105,12 @@ CREATE TRIGGER update_ca_data_access_updated_at BEFORE UPDATE ON ca_data_access
 -- CA Payments RLS
 ALTER TABLE ca_payments ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view their own payments" ON ca_payments;
 CREATE POLICY "Users can view their own payments"
   ON ca_payments FOR SELECT
   USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "CAs can view payments for their engagements" ON ca_payments;
 CREATE POLICY "CAs can view payments for their engagements"
   ON ca_payments FOR SELECT
   USING (
@@ -114,6 +119,7 @@ CREATE POLICY "CAs can view payments for their engagements"
     )
   );
 
+DROP POLICY IF EXISTS "Users can create payments for their engagements" ON ca_payments;
 CREATE POLICY "Users can create payments for their engagements"
   ON ca_payments FOR INSERT
   WITH CHECK (auth.uid() = user_id);
@@ -121,10 +127,12 @@ CREATE POLICY "Users can create payments for their engagements"
 -- CA Data Access Requests RLS
 ALTER TABLE ca_data_access_requests ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view access requests for their data" ON ca_data_access_requests;
 CREATE POLICY "Users can view access requests for their data"
   ON ca_data_access_requests FOR SELECT
   USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "CAs can view their own access requests" ON ca_data_access_requests;
 CREATE POLICY "CAs can view their own access requests"
   ON ca_data_access_requests FOR SELECT
   USING (
@@ -133,6 +141,7 @@ CREATE POLICY "CAs can view their own access requests"
     )
   );
 
+DROP POLICY IF EXISTS "CAs can create access requests for their engagements" ON ca_data_access_requests;
 CREATE POLICY "CAs can create access requests for their engagements"
   ON ca_data_access_requests FOR INSERT
   WITH CHECK (
@@ -141,10 +150,12 @@ CREATE POLICY "CAs can create access requests for their engagements"
     )
   );
 
+DROP POLICY IF EXISTS "Users can update access requests for their data" ON ca_data_access_requests;
 CREATE POLICY "Users can update access requests for their data"
   ON ca_data_access_requests FOR UPDATE
   USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "CAs can update their own access requests" ON ca_data_access_requests;
 CREATE POLICY "CAs can update their own access requests"
   ON ca_data_access_requests FOR UPDATE
   USING (
@@ -156,10 +167,12 @@ CREATE POLICY "CAs can update their own access requests"
 -- CA Data Access RLS
 ALTER TABLE ca_data_access ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view data access granted to CAs" ON ca_data_access;
 CREATE POLICY "Users can view data access granted to CAs"
   ON ca_data_access FOR SELECT
   USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "CAs can view their granted data access" ON ca_data_access;
 CREATE POLICY "CAs can view their granted data access"
   ON ca_data_access FOR SELECT
   USING (
@@ -168,14 +181,17 @@ CREATE POLICY "CAs can view their granted data access"
     )
   );
 
+DROP POLICY IF EXISTS "System can create data access records" ON ca_data_access;
 CREATE POLICY "System can create data access records"
   ON ca_data_access FOR INSERT
   WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Users can revoke data access" ON ca_data_access;
 CREATE POLICY "Users can revoke data access"
   ON ca_data_access FOR UPDATE
   USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "CAs can update access metadata" ON ca_data_access;
 CREATE POLICY "CAs can update access metadata"
   ON ca_data_access FOR UPDATE
   USING (
@@ -211,13 +227,14 @@ BEGIN
       NEW.id,
       NEW.ca_professional_id,
       NEW.user_id,
-      unnest(NEW.data_types_requested),
+      dt,
       true,
       true,
-      CASE WHEN unnest(NEW.data_types_requested) IN ('gst_portal', 'itr_portal') THEN true ELSE false END,
+      CASE WHEN dt IN ('gst_portal', 'itr_portal') THEN true ELSE false END,
       NEW.access_granted_at,
       NEW.access_expires_at,
-      true;
+      true
+    FROM unnest(NEW.data_types_requested) AS dt;
   END IF;
   
   -- Revoke access when request is rejected or revoked
@@ -237,6 +254,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS on_data_access_request_status_change ON ca_data_access_requests;
 CREATE TRIGGER on_data_access_request_status_change
   BEFORE UPDATE ON ca_data_access_requests
   FOR EACH ROW
@@ -264,6 +282,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS check_payment_before_access ON ca_data_access_requests;
 CREATE TRIGGER check_payment_before_access
   BEFORE INSERT ON ca_data_access_requests
   FOR EACH ROW

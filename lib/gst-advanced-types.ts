@@ -547,6 +547,7 @@ export interface ClientCAAccess {
   // Notes
   client_notes?: string
   ca_notes?: string
+  ca_profile?: CAProfile
   
   created_at: string
   updated_at: string

@@ -5,7 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { LayoutDashboard, FileText, Users, RefreshCw, Bell, Settings, User, Bot, UserCog, FileBarChart, HelpCircle, Briefcase, UserPlus, ChevronLeft, ChevronRight, Package, Receipt, Sparkles, BookOpen, ShoppingBag, IndianRupee, Building2, CalendarDays, CalendarOff, Mail, Video, ShieldCheck, Barcode, Zap, Hotel, Palette, Plug } from "lucide-react"
+import { LayoutDashboard, FileText, Users, RefreshCw, Bell, Settings, User, Bot, UserCog, FileBarChart, HelpCircle, Briefcase, UserPlus, ChevronLeft, ChevronRight, Package, Receipt, Sparkles, BookOpen, ShoppingBag, IndianRupee, Building2, CalendarDays, CalendarOff, Mail, Video, ShieldCheck, Barcode, Zap, Hotel, Palette, Plug, FolderOpen, Inbox } from "lucide-react"
 import { SignOutButton } from "./SignOutButton"
 import { PlanBanner } from "./PlanBanner"
 import { getMyCAProfile } from "@/lib/ca-profile-actions"
@@ -276,12 +276,41 @@ export function Sidebar() {
                     href: '/reminders',
                     color: "text-slate-700"
                 },
-                ...(isCA !== null ? [{
-                    label: isCA ? 'CA Dashboard' : 'Hire CA',
-                    icon: isCA ? Briefcase : UserPlus,
-                    href: isCA ? '/ca-dashboard' : '/reports/hire-ca',
-                    color: "text-blue-600"
-                }] : [])
+                ...(isCA === true ? [
+                    {
+                        label: 'CA Dashboard',
+                        icon: Briefcase,
+                        href: '/ca-dashboard',
+                        color: "text-blue-600"
+                    },
+                    {
+                        label: 'CA Leads & Work',
+                        icon: Inbox,
+                        href: '/ca-dashboard/leads',
+                        color: "text-blue-600",
+                        badge: 'NEW'
+                    },
+                    {
+                        label: 'CA Clients & External',
+                        icon: Users,
+                        href: '/ca-dashboard/clients',
+                        color: "text-emerald-600"
+                    }
+                ] : isCA === false ? [
+                    {
+                        label: 'Hire CA',
+                        icon: UserPlus,
+                        href: '/reports/hire-ca',
+                        color: "text-blue-600"
+                    },
+                    {
+                        label: 'CA Document Vault',
+                        icon: FolderOpen,
+                        href: '/reports/documents',
+                        color: "text-emerald-600",
+                        badge: 'NEW'
+                    }
+                ] : [])
             ]
         },
         {

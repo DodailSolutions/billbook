@@ -16,6 +16,7 @@ import {
     ShieldCheck
 } from 'lucide-react'
 import { getCustomerSupportHistory, sendCustomerMessageAction } from '@/lib/support-actions'
+import './support-chatbot.css'
 
 interface ChatMessage {
     id: string
@@ -162,7 +163,7 @@ export function SupportChatbot() {
     }
 
     return (
-        <div data-tour="support-chatbot" className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-40 md:z-90 font-sans">
+        <div data-tour="support-chatbot" className="fixed support-chatbot-anchor font-sans">
             {/* Floating Trigger Button */}
             {!isOpen && (
                 <button
@@ -180,7 +181,7 @@ export function SupportChatbot() {
 
             {/* Chatbot Window */}
             {isOpen && (
-                <div className="flex flex-col w-[calc(100vw-2rem)] sm:w-[400px] h-[520px] max-h-[calc(100vh-7rem)] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden transition-all duration-200 animate-in fade-in slide-in-from-bottom-4">
+                <div className="flex flex-col w-[calc(100vw-2rem)] sm:w-[400px] h-[520px] max-h-[calc(100dvh-10rem)] lg:max-h-[calc(100vh-7rem)] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden transition-all duration-200 animate-in fade-in slide-in-from-bottom-4">
                     {/* Header */}
                     <div className="bg-linear-to-r from-blue-600 to-indigo-700 text-white p-4 shrink-0">
                         <div className="flex items-center justify-between">
