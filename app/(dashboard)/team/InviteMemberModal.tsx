@@ -66,6 +66,20 @@ export function InviteMemberModal({ canAdd, currentCount, maxAllowed, roles }: I
       icon: UserCheck
     },
     { 
+      id: 'accountant', 
+      name: 'Finance & Accounts / Accountant', 
+      slug: 'accountant', 
+      description: 'Dedicated access to Invoices, Proforma Quotes, Vendor TDS, Bookkeeping & GST Health.',
+      icon: Shield
+    },
+    { 
+      id: 'it_support', 
+      name: 'IT & Systems Partner', 
+      slug: 'it_support', 
+      description: 'Access to Integrations, CRM setup, AI Automation, WhatsApp/SMTP & CCTV Streams.',
+      icon: Shield
+    },
+    { 
       id: 'admin', 
       name: 'Admin', 
       slug: 'admin', 

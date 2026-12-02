@@ -2,7 +2,10 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { cookies, headers } from 'next/headers'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
+import { resolveUserPortalContext } from '@/lib/auth-routing'
+import { PASSWORD_RECOVERY_COOKIE, PASSWORD_RECOVERY_INTENT_COOKIE, isRecoverySessionAccessToken } from '@/lib/auth-recovery'
 import { sendWelcomeEmail } from '@/lib/email'
 import { INDUSTRY_CATALOG_PRESETS } from '@/lib/industry-catalog-presets'
 import type { BusinessType } from '@/lib/business-profile-types'
@@ -51,47 +54,21 @@ export async function login(formData: FormData) {
         redirect(`/login?message=${encodeURIComponent('Please check your email to confirm your account first')}${failureRedirectSuffix}`)
     }
 
-    const { data: profile } = await supabase
-        .from('user_profiles')
-        .select('role')
-        .eq('id', data.user.id)
-        .single()
+    const cookieStore = await cookies()
+    cookieStore.delete(PASSWORD_RECOVERY_COOKIE)
+    cookieStore.delete(PASSWORD_RECOVERY_INTENT_COOKIE)
+
+    const portalCtx = await resolveUserPortalContext(supabase, data.user)
 
     revalidatePath('/', 'layout')
     
     if (redirectUrl) {
-        redirect(redirectUrl)
-    } else if (profile?.role === 'employee' || data.user.user_metadata?.role === 'employee') {
-        redirect('/employee/dashboard')
-    } else if (profile?.role === 'hr' || profile?.role === 'hr_executive') {
-        redirect('/hr-dashboard')
-    } else if (profile?.role === 'manager') {
-        redirect('/manager-dashboard')
-    } else {
-        // Check if the user is linked as an active employee
-        const { data: empProfile } = await supabase
-            .from('employees')
-            .select('id')
-            .eq('employee_user_id', data.user.id)
-            .eq('status', 'active')
-            .maybeSingle()
-
-        if (empProfile) {
+        if (portalCtx.isEmployeePortalUser && (redirectUrl === '/dashboard' || redirectUrl === '/')) {
             redirect('/employee/dashboard')
         }
-
-        // Check if the user is a CA
-        const { data: caProfile } = await supabase
-            .from('ca_professionals')
-            .select('id')
-            .eq('user_id', data.user.id)
-            .single()
-
-        if (caProfile) {
-            redirect('/ca-dashboard')
-        } else {
-            redirect('/dashboard')
-        }
+        redirect(redirectUrl)
+    } else {
+        redirect(portalCtx.portalRoute)
     }
 }
 
@@ -306,18 +283,39 @@ export async function signup(formData: FormData) {
 
 export async function signout() {
     const supabase = await createClient()
+    const cookieStore = await cookies()
+    cookieStore.delete(PASSWORD_RECOVERY_COOKIE)
+    cookieStore.delete(PASSWORD_RECOVERY_INTENT_COOKIE)
     await supabase.auth.signOut()
     return redirect('/login')
+}
+
+async function getRequestBaseUrl(): Promise<string> {
+    try {
+        const hdrs = await headers()
+        const originHeader = hdrs.get('origin')
+        if (originHeader && originHeader.startsWith('http')) {
+            return originHeader.replace(/\/+$/, '')
+        }
+        const host = hdrs.get('x-forwarded-host') || hdrs.get('host')
+        if (host) {
+            const proto = hdrs.get('x-forwarded-proto') || (host.includes('localhost') || host.startsWith('127.') ? 'http' : 'https')
+            return `${proto}://${host}`.replace(/\/+$/, '')
+        }
+    } catch {
+        // Fallback to configured site URL below
+    }
+    return (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://billbooky.dodail.in').replace(/\/+$/, '')
 }
 
 export async function resetPassword(formData: FormData) {
     console.log('🔍 resetPassword action called')
     
-    const email = formData.get('email') as string
+    const email = (formData.get('email') as string || '').trim()
     console.log('📧 Email received:', email)
 
     // Validation
-    if (!email || email.trim() === '') {
+    if (!email) {
         console.log('❌ Email validation failed: empty')
         redirect('/forgot-password?error=' + encodeURIComponent('Please enter your email address'))
     }
@@ -330,14 +328,14 @@ export async function resetPassword(formData: FormData) {
     }
 
     const supabase = await createClient()
+    const baseUrl = await getRequestBaseUrl()
     
     // Supabase requires the redirect URL to go through /auth/callback
     // The callback will then redirect to /reset-password
-    const redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://billbooky.dodail.com'}/auth/callback?next=/reset-password`
+    const redirectUrl = `${baseUrl}/auth/callback?type=recovery&next=/reset-password`
     
     console.log('🚀 Calling Supabase resetPasswordForEmail')
     console.log('📍 Redirect URL:', redirectUrl)
-    console.log('📧 Email being processed:', email)
 
     const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: redirectUrl
@@ -373,13 +371,38 @@ export async function resetPassword(formData: FormData) {
     }
 
     console.log('✅ Reset email sent successfully')
+    const cookieStore = await cookies()
+    cookieStore.set(PASSWORD_RECOVERY_INTENT_COOKIE, '1', {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 15,
+        secure: process.env.NODE_ENV === 'production',
+    })
     // Always show success even if email doesn't exist (security best practice)
     redirect('/forgot-password?success=true&email=' + encodeURIComponent(email))
+}
+
+export async function markPasswordRecoverySession() {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+
+    const cookieStore = await cookies()
+    cookieStore.delete(PASSWORD_RECOVERY_INTENT_COOKIE)
+    cookieStore.set(PASSWORD_RECOVERY_COOKIE, '1', {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 15,
+        secure: process.env.NODE_ENV === 'production',
+    })
 }
 
 export async function updatePassword(formData: FormData) {
     const supabase = await createClient()
     const password = formData.get('password') as string
+    const confirmPassword = formData.get('confirmPassword') as string | null
 
     if (!password) {
         redirect('/reset-password?message=' + encodeURIComponent('Password is required'))
@@ -387,6 +410,15 @@ export async function updatePassword(formData: FormData) {
 
     if (password.length < 6) {
         redirect('/reset-password?message=' + encodeURIComponent('Password must be at least 6 characters'))
+    }
+
+    if (confirmPassword !== null && password !== confirmPassword) {
+        redirect('/reset-password?message=' + encodeURIComponent('Passwords do not match'))
+    }
+
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError || !user) {
+        redirect('/reset-password?message=' + encodeURIComponent('Your password reset link has expired or is invalid. Please request a new reset link.'))
     }
 
     const { error } = await supabase.auth.updateUser({
@@ -398,7 +430,50 @@ export async function updatePassword(formData: FormData) {
         redirect('/reset-password?message=' + encodeURIComponent(error.message))
     }
 
+    // Clear recovery flag and sign out the temporary recovery session so the user
+    // is not auto-logged-in and can explicitly sign in with their new password.
+    const cookieStore = await cookies()
+    cookieStore.delete(PASSWORD_RECOVERY_COOKIE)
+    cookieStore.delete(PASSWORD_RECOVERY_INTENT_COOKIE)
+    await supabase.auth.signOut()
+
     redirect('/login?message=' + encodeURIComponent('Password updated successfully! Please login with your new password.'))
+}
+
+export async function cancelPasswordRecovery() {
+    const supabase = await createClient()
+    const cookieStore = await cookies()
+    cookieStore.delete(PASSWORD_RECOVERY_COOKIE)
+    cookieStore.delete(PASSWORD_RECOVERY_INTENT_COOKIE)
+    await supabase.auth.signOut()
+    redirect('/login')
+}
+
+export async function getPublicAuthPortalState(): Promise<{
+    authenticated: boolean
+    portalRoute: string
+}> {
+    try {
+        const supabase = await createClient()
+        const [{ data: { user } }, { data: { session } }, cookieStore] = await Promise.all([
+            supabase.auth.getUser(),
+            supabase.auth.getSession(),
+            cookies(),
+        ])
+
+        const inRecovery =
+            cookieStore.get(PASSWORD_RECOVERY_COOKIE)?.value === '1' ||
+            isRecoverySessionAccessToken(session?.access_token)
+
+        if (!user || inRecovery) {
+            return { authenticated: false, portalRoute: '/dashboard' }
+        }
+
+        const portalCtx = await resolveUserPortalContext(supabase, user)
+        return { authenticated: true, portalRoute: portalCtx.portalRoute }
+    } catch {
+        return { authenticated: false, portalRoute: '/dashboard' }
+    }
 }
 
 export async function resendConfirmationEmail(formData: FormData) {

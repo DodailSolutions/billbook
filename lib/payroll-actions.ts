@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient, createAdminClient } from "@/lib/supabase/server"
+import { resolveUserPortalContext } from "@/lib/auth-routing"
 import { Employee, SalaryStructure, PayrollRun, Payslip, CreateEmployeeInput, UpdateEmployeeInput, AttendanceRecord, LeaveType, LeaveRequest, EmployeeLeaveBalance, SalaryRevision } from "./payroll-types"
 import { postPayrollJournalEntry } from "./bookkeeping-actions"
 import { revalidatePath } from "next/cache"
@@ -93,6 +94,149 @@ export async function getEmployee(id: string): Promise<Employee | null> {
     } as Employee
 }
 
+async function provisionEmployeeAuthAccount(
+    supabase: Awaited<ReturnType<typeof createClient>>,
+    ownerId: string,
+    input: { email: string; password: string; name?: string; role?: string; designation?: string }
+): Promise<string | null> {
+    let employeeUserId: string | null = null
+    const hasServiceKey = !!process.env.SUPABASE_SERVICE_ROLE_KEY
+    const roleSlug = (input.role || 'employee').toLowerCase().trim()
+    const cleanEmail = input.email.trim().toLowerCase()
+    const displayName = input.name?.trim() || cleanEmail.split('@')[0]
+    let authCreated = false
+
+    // 1. Try admin client if service role key is configured
+    if (hasServiceKey) {
+        try {
+            const adminSupabase = await createAdminClient()
+            const { data: authData, error: authError } = await adminSupabase.auth.admin.createUser({
+                email: cleanEmail,
+                password: input.password,
+                email_confirm: true,
+                user_metadata: {
+                    role: roleSlug,
+                    full_name: displayName
+                }
+            })
+
+            if (authData?.user) {
+                employeeUserId = authData.user.id
+                authCreated = true
+            } else if (authError) {
+                console.warn('admin.createUser warning:', authError.message)
+            }
+        } catch (adminErr) {
+            console.warn('createAdminClient error:', adminErr)
+        }
+    }
+
+    // 2. Fallback: standard signUp if service key is missing or admin client failed
+    if (!authCreated) {
+        try {
+            const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+                email: cleanEmail,
+                password: input.password,
+                options: {
+                    data: {
+                        role: roleSlug,
+                        full_name: displayName
+                    }
+                }
+            })
+            if (signUpData?.user) {
+                employeeUserId = signUpData.user.id
+                authCreated = true
+            } else if (signUpError) {
+                console.warn('signUp fallback warning:', signUpError.message)
+            }
+        } catch (signUpErr) {
+            console.warn('signUp exception:', signUpErr)
+        }
+    }
+
+    // 3. Fallback: if user already exists in auth, look up their id safely
+    if (!employeeUserId) {
+        if (hasServiceKey) {
+            try {
+                const adminSupabase = await createAdminClient()
+                const { data: usersData } = await adminSupabase.auth.admin.listUsers({ page: 1, perPage: 1000 })
+                const matched = usersData?.users?.find(u => u.email?.toLowerCase() === cleanEmail)
+                if (matched?.id) {
+                    employeeUserId = matched.id
+                }
+            } catch {}
+        }
+        if (!employeeUserId) {
+            try {
+                const { data: existingProf } = await supabase
+                    .from('user_profiles')
+                    .select('id')
+                    .ilike('business_email', cleanEmail)
+                    .maybeSingle()
+                if (existingProf?.id) {
+                    employeeUserId = existingProf.id
+                }
+            } catch {}
+        }
+    }
+
+    if (!employeeUserId) return null
+
+    // Never elevate an org employee's user_profiles.role to platform 'admin'
+    const profileRole = roleSlug === 'admin' ? 'employee' : roleSlug
+
+    try {
+        const profileClient = hasServiceKey ? await createAdminClient() : supabase
+        const { error: pErr } = await profileClient.from('user_profiles').upsert({
+            id: employeeUserId,
+            role: profileRole,
+            status: 'active'
+        }, { onConflict: 'id' })
+        if (pErr) {
+            console.warn('user_profiles upsert warning:', pErr.message)
+            await profileClient.from('user_profiles').upsert({
+                id: employeeUserId,
+                role: 'employee',
+                status: 'active'
+            }, { onConflict: 'id' })
+        }
+    } catch (pErr) {
+        console.warn('user_profiles upsert warning:', pErr)
+    }
+
+    // Bi-directional sync: register in team_members
+    try {
+        const targetClient = hasServiceKey ? await createAdminClient() : supabase
+        const { data: roleRow } = await targetClient
+            .from('team_roles')
+            .select('id')
+            .eq('slug', roleSlug)
+            .maybeSingle()
+
+        if (roleRow?.id) {
+            const tmPayload = {
+                owner_id: ownerId,
+                user_id: employeeUserId,
+                email: cleanEmail,
+                role_id: roleRow.id,
+                designation: input.designation || null,
+                status: 'active',
+                joined_at: new Date().toISOString()
+            }
+
+            const { error: tmErr } = await targetClient.from('team_members').upsert(tmPayload, { onConflict: 'owner_id,email' })
+            if (tmErr && targetClient !== supabase) {
+                await supabase.from('team_members').upsert(tmPayload, { onConflict: 'owner_id,email' })
+            }
+        }
+    } catch (tmErr) {
+        console.warn('[provisionEmployeeAuthAccount] team_members sync non-fatal:', tmErr)
+    }
+
+    return employeeUserId
+}
+
 export async function createEmployee(input: CreateEmployeeInput): Promise<{ success: boolean; id?: string; error?: string }> {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -103,106 +247,13 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<{ succ
 
     if (input.allow_login && input.email && input.password) {
         try {
-            const hasServiceKey = !!process.env.SUPABASE_SERVICE_ROLE_KEY
-            let authCreated = false
-
-            // 1. Try admin client if service role key is configured
-            if (hasServiceKey) {
-                try {
-                    const adminSupabase = await createAdminClient()
-                    const { data: authData, error: authError } = await adminSupabase.auth.admin.createUser({
-                        email: input.email.trim(),
-                        password: input.password,
-                        email_confirm: true
-                    })
-                    
-                    if (authData?.user) {
-                        employeeUserId = authData.user.id
-                        authCreated = true
-                    } else if (authError) {
-                        console.warn('admin.createUser warning:', authError.message)
-                    }
-                } catch (adminErr) {
-                    console.warn('createAdminClient error:', adminErr)
-                }
-            }
-
-            // 2. Fallback: standard signUp if service key is missing or admin client failed
-            if (!authCreated) {
-                try {
-                    const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-                        email: input.email.trim(),
-                        password: input.password
-                    })
-                    if (signUpData?.user) {
-                        employeeUserId = signUpData.user.id
-                        authCreated = true
-                    } else if (signUpError) {
-                        console.warn('signUp fallback warning:', signUpError.message)
-                    }
-                } catch (signUpErr) {
-                    console.warn('signUp exception:', signUpErr)
-                }
-            }
-
-            // 3. Fallback: if user already exists in auth, lookup their id
-            if (!employeeUserId) {
-                try {
-                    const { data: existingProf } = await supabase
-                        .from('user_profiles')
-                        .select('id')
-                        .ilike('email', input.email.trim())
-                        .maybeSingle()
-                    if (existingProf?.id) {
-                        employeeUserId = existingProf.id
-                    }
-                } catch {}
-            }
-
-            const roleSlug = input.role || 'employee'
-
-            // Upsert profile into user_profiles
-            if (employeeUserId) {
-                try {
-                    const profileClient = hasServiceKey ? await createAdminClient() : supabase
-                    await profileClient.from('user_profiles').upsert({
-                        id: employeeUserId,
-                        role: roleSlug,
-                        status: 'active'
-                    }, { onConflict: 'id' })
-                } catch (pErr) {
-                    console.warn('user_profiles upsert warning:', pErr)
-                }
-
-                // Bi-directional sync: register in team_members
-                try {
-                    const { data: roleRow } = await supabase
-                        .from('team_roles')
-                        .select('id')
-                        .eq('slug', roleSlug)
-                        .maybeSingle()
-
-                    if (roleRow?.id) {
-                        const tmPayload = {
-                            owner_id: user.id,
-                            user_id: employeeUserId,
-                            email: input.email.trim().toLowerCase(),
-                            role_id: roleRow.id,
-                            designation: input.designation || null,
-                            status: 'active',
-                            joined_at: new Date().toISOString()
-                        }
-
-                        const targetClient = hasServiceKey ? await createAdminClient() : supabase
-                        const { error: tmErr } = await targetClient.from('team_members').upsert(tmPayload, { onConflict: 'owner_id,email' })
-                        if (tmErr && targetClient !== supabase) {
-                            await supabase.from('team_members').upsert(tmPayload, { onConflict: 'owner_id,email' })
-                        }
-                    }
-                } catch (tmErr) {
-                    console.warn('[createEmployee] team_members sync non-fatal:', tmErr)
-                }
-            }
+            employeeUserId = await provisionEmployeeAuthAccount(supabase, user.id, {
+                email: input.email,
+                password: input.password,
+                name: input.name,
+                role: input.role,
+                designation: input.designation,
+            })
         } catch (e: any) {
             console.warn("Non-fatal employee auth setup warning:", e)
         }
@@ -225,10 +276,10 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<{ succ
         ifsc_code: input.ifsc_code || null,
         status: 'active'
     }
+    if (employeeUserId) basePayload.employee_user_id = employeeUserId
 
     // Extended columns that may be present if full migration was executed
     const fullPayload: any = { ...basePayload }
-    if (employeeUserId) fullPayload.employee_user_id = employeeUserId
     if (input.bank_name) fullPayload.bank_name = input.bank_name
     if (input.bank_branch) fullPayload.bank_branch = input.bank_branch
     if (input.address) fullPayload.address = input.address
@@ -244,7 +295,11 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<{ succ
     // 2. Fallback: If missing columns in schema cache (e.g. 'address' does not exist in DB), retry with base schema
     if (empError && (empError.message?.includes('schema cache') || empError.message?.includes('column'))) {
         console.warn('Retrying employee insert with base columns due to schema difference:', empError.message)
-        const res2 = await supabase.from('employees').insert(basePayload).select().maybeSingle()
+        const safeBase = { ...basePayload }
+        if (empError.message?.includes('employee_user_id')) {
+            delete safeBase.employee_user_id
+        }
+        const res2 = await supabase.from('employees').insert(safeBase).select().maybeSingle()
         emp = res2.data
         empError = res2.error
     }
@@ -317,58 +372,13 @@ export async function updateEmployee(id: string, input: UpdateEmployeeInput): Pr
     if (input.allow_login && input.email && input.password) {
         if (!existingHasAuth) {
             try {
-                const hasServiceKey = !!process.env.SUPABASE_SERVICE_ROLE_KEY
-                let authCreated = false
-
-                if (hasServiceKey) {
-                    try {
-                        const adminSupabase = await createAdminClient()
-                        const { data: authData, error: authError } = await adminSupabase.auth.admin.createUser({
-                            email: input.email.trim(),
-                            password: input.password,
-                            email_confirm: true
-                        })
-                        if (authData?.user) {
-                            employeeUserId = authData.user.id
-                            authCreated = true
-                        }
-                    } catch {}
-                }
-
-                if (!authCreated) {
-                    try {
-                        const { data: signUpData } = await supabase.auth.signUp({
-                            email: input.email.trim(),
-                            password: input.password
-                        })
-                        if (signUpData?.user) {
-                            employeeUserId = signUpData.user.id
-                            authCreated = true
-                        }
-                    } catch {}
-                }
-
-                if (!employeeUserId) {
-                    try {
-                        const { data: existingProf } = await supabase
-                            .from('user_profiles')
-                            .select('id')
-                            .ilike('email', input.email.trim())
-                            .maybeSingle()
-                        if (existingProf?.id) {
-                            employeeUserId = existingProf.id
-                        }
-                    } catch {}
-                }
-
-                if (employeeUserId) {
-                    const profileClient = hasServiceKey ? await createAdminClient() : supabase
-                    await profileClient.from('user_profiles').upsert({
-                        id: employeeUserId,
-                        role: input.role || 'employee',
-                        status: 'active'
-                    }, { onConflict: 'id' })
-                }
+                employeeUserId = await provisionEmployeeAuthAccount(supabase, user.id, {
+                    email: input.email,
+                    password: input.password,
+                    name: input.name,
+                    role: input.role,
+                    designation: input.designation,
+                })
             } catch (e: any) {
                 console.warn("Non-fatal update employee auth setup warning:", e)
             }
@@ -406,7 +416,9 @@ export async function updateEmployee(id: string, input: UpdateEmployeeInput): Pr
         delete strippedData.bank_name
         delete strippedData.bank_branch
         delete strippedData.address
-        delete strippedData.employee_user_id
+        if (empError.message?.includes('employee_user_id')) {
+            delete strippedData.employee_user_id
+        }
         const resRetry = await supabase
             .from('employees')
             .update(strippedData)
@@ -995,20 +1007,67 @@ export async function checkMigrationStatus(): Promise<{ migrationRequired: boole
     }
 }
 
+export async function getCurrentEmployeePortalAccess(): Promise<{
+    authenticated: boolean
+    allowed: boolean
+    redirectTo: string
+    employeeName: string | null
+}> {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+        return { authenticated: false, allowed: false, redirectTo: '/login', employeeName: null }
+    }
+
+    const portalCtx = await resolveUserPortalContext(supabase, user)
+    return {
+        authenticated: true,
+        allowed: portalCtx.isEmployeePortalUser,
+        redirectTo: portalCtx.portalRoute,
+        employeeName: portalCtx.employeeName,
+    }
+}
+
 export async function getEmployeePortalData(): Promise<{ employee: Employee | null; attendanceStats: { present: number; absent: number; halfDay: number; total: number }; leaveBalances: EmployeeLeaveBalance[] }> {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
 
     if (!user) return { employee: null, attendanceStats: { present: 0, absent: 0, halfDay: 0, total: 0 }, leaveBalances: [] }
 
-    const { data: emp, error } = await supabase
+    let { data: emp, error } = await supabase
         .from('employees')
         .select(`
             *,
             salary_structure:salary_structures(*)
         `)
         .eq('employee_user_id', user.id)
-        .single()
+        .maybeSingle()
+
+    if ((!emp || error) && user.email && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        try {
+            const admin = await createAdminClient()
+            const { data: adminEmp } = await admin
+                .from('employees')
+                .select(`
+                    *,
+                    salary_structure:salary_structures(*)
+                `)
+                .ilike('email', user.email.trim())
+                .neq('status', 'terminated')
+                .neq('user_id', user.id)
+                .limit(1)
+                .maybeSingle()
+            if (adminEmp) {
+                emp = adminEmp
+                error = null
+                if (!adminEmp.employee_user_id) {
+                    await admin.from('employees').update({ employee_user_id: user.id }).eq('id', adminEmp.id)
+                }
+            }
+        } catch {
+            // non-fatal
+        }
+    }
 
     if (error || !emp) {
         return { employee: null, attendanceStats: { present: 0, absent: 0, halfDay: 0, total: 0 }, leaveBalances: [] }
@@ -1303,4 +1362,88 @@ export async function getTodayWorkModeSummary(): Promise<TodayWorkModeBreakdown>
     const totalActive = (emps || []).length
     const notPunchedInCount = Math.max(0, totalActive - records.length)
     return { wfhCount, officeCount, notPunchedInCount, records }
+}
+
+export interface OrgHrPolicy {
+    businessType: 'it_software' | 'digital_marketing' | 'retail_hospitality' | 'event_management' | 'general'
+    workModel: 'hybrid' | 'in_office' | 'remote_first'
+    coreHours: string
+    wfhDaysAllowed: number
+    leaveNoticeDays: number
+    overtimeMultiplier: string
+    noticePeriodDays: number
+    dressCode: string
+    codeOfConduct: string
+    updatedAt?: string
+}
+
+export async function getHrPolicy(): Promise<OrgHrPolicy | null> {
+    try {
+        const supabase = await createClient()
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) return null
+
+        const portalCtx = await resolveUserPortalContext(supabase, user)
+        const targetUserId = portalCtx.employerId || user.id
+        const db = (portalCtx.employerId && process.env.SUPABASE_SERVICE_ROLE_KEY)
+            ? await createAdminClient()
+            : supabase
+
+        const { data } = await db
+            .from('invoice_settings')
+            .select('business_metadata')
+            .eq('user_id', targetUserId)
+            .maybeSingle()
+
+        const meta = (data?.business_metadata || {}) as Record<string, unknown>
+        if (meta.hr_policy && typeof meta.hr_policy === 'object') {
+            return meta.hr_policy as OrgHrPolicy
+        }
+        return null
+    } catch {
+        return null
+    }
+}
+
+export async function saveHrPolicy(policy: OrgHrPolicy): Promise<{ success: boolean; error?: string }> {
+    try {
+        const supabase = await createClient()
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) return { success: false, error: 'Unauthorized' }
+
+        const portalCtx = await resolveUserPortalContext(supabase, user)
+        const targetUserId = portalCtx.employerId || user.id
+        const db = (portalCtx.employerId && process.env.SUPABASE_SERVICE_ROLE_KEY)
+            ? await createAdminClient()
+            : supabase
+
+        const { data: existing } = await db
+            .from('invoice_settings')
+            .select('business_metadata, business_type')
+            .eq('user_id', targetUserId)
+            .maybeSingle()
+
+        const existingMeta = (existing?.business_metadata || {}) as Record<string, unknown>
+        const { error } = await db
+            .from('invoice_settings')
+            .upsert({
+                user_id: targetUserId,
+                business_type: existing?.business_type || 'services',
+                business_metadata: {
+                    ...existingMeta,
+                    hr_policy: {
+                        ...policy,
+                        updatedAt: new Date().toISOString(),
+                    },
+                },
+                updated_at: new Date().toISOString(),
+            }, { onConflict: 'user_id' })
+
+        if (error) return { success: false, error: error.message }
+        revalidatePath('/hr-dashboard')
+        revalidatePath('/employee/dashboard')
+        return { success: true }
+    } catch (err: unknown) {
+        return { success: false, error: err instanceof Error ? err.message : 'Failed to save HR policy' }
+    }
 }

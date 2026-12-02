@@ -13,9 +13,11 @@ import { getBusinessProfile } from "@/lib/business-profile-actions"
 import { checkSuperAdminAccess } from "@/lib/admin-auth"
 import type { BusinessType } from "@/lib/business-profile-types"
 import { isPosSupported, isProposalSupported } from "@/lib/business-profile-types"
+import { getDashboardHomeHref, isDashboardRouteVisibleForRole } from "@/lib/role-navigation"
 
-export function Sidebar() {
+export function Sidebar({ portalRole }: { portalRole?: string }) {
     const pathname = usePathname()
+    const homeHref = getDashboardHomeHref(portalRole)
     const [isCA, setIsCA] = useState<boolean | null>(null)
     const [isSuperAdmin, setIsSuperAdmin] = useState(false)
     const [isCollapsed, setIsCollapsed] = useState(false)
@@ -108,6 +110,12 @@ export function Sidebar() {
                     color: "text-slate-900"
                 },
                 {
+                    label: 'Quotes & Proforma',
+                    icon: FileText,
+                    href: '/invoices/quotes',
+                    color: "text-indigo-600"
+                },
+                {
                     label: 'Recurring Invoices',
                     icon: RefreshCw,
                     href: '/invoices/recurring',
@@ -119,6 +127,12 @@ export function Sidebar() {
                     href: '/crm',
                     color: "text-blue-600",
                     badge: 'NEW'
+                },
+                {
+                    label: 'Sales & Marketing Hub',
+                    icon: Sparkles,
+                    href: '/sales-dashboard',
+                    color: "text-indigo-600"
                 },
                 ...(isProposalSupported(businessProfile.businessType) || businessProfile.features?.hasProposals ? [{
                     label: 'Proposals & RFPs',
@@ -264,6 +278,12 @@ export function Sidebar() {
             title: "Finance & Advisory",
             items: [
                 {
+                    label: 'Finance Hub',
+                    icon: IndianRupee,
+                    href: '/finance-dashboard',
+                    color: "text-emerald-600"
+                },
+                {
                     label: 'Bookkeeping',
                     icon: BookOpen,
                     href: '/bookkeeping',
@@ -337,6 +357,12 @@ export function Sidebar() {
                     badge: 'NEW'
                 },
                 {
+                    label: 'IT & Systems Hub',
+                    icon: Plug,
+                    href: '/it-dashboard',
+                    color: "text-cyan-600"
+                },
+                {
                     label: 'Account Settings',
                     icon: User,
                     href: '/settings',
@@ -376,7 +402,7 @@ export function Sidebar() {
                 </div>
 
                 {/* Company Branding */}
-                <Link href="/dashboard" className="flex items-center pl-3 mb-6 gap-3 group">
+                <Link href={homeHref} className="flex items-center pl-3 mb-6 gap-3 group">
                     <div className="relative w-9 h-9 shrink-0">
                         <Image 
                             src="/logo-icon.svg" 
@@ -433,7 +459,10 @@ export function Sidebar() {
                 {/* Nested Categorized Routes */}
                 <div className="space-y-4">
                     {sections.map((section, idx) => {
-                        if (section.items.length === 0) return null
+                        const visibleItems = section.items.filter((route) =>
+                            isDashboardRouteVisibleForRole(route.href, portalRole)
+                        )
+                        if (visibleItems.length === 0) return null
 
                         return (
                             <div key={section.title} className="space-y-1">
@@ -445,7 +474,7 @@ export function Sidebar() {
                                     idx > 0 && <hr className="my-2 border-slate-100" />
                                 )}
                                 
-                                {section.items.map((route) => {
+                                {visibleItems.map((route) => {
                                     const isActive = pathname === route.href
                                     const tourAttr = route.href === '/invoices' 
                                         ? 'quick-invoice' 

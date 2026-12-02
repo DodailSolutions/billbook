@@ -1,7 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createAdminClient } from '@/lib/supabase/server'
+import { resolveUserPortalContext } from '@/lib/auth-routing'
 import type { BusinessType } from './business-profile-types'
 import { BUSINESS_VERTICALS, normalizeBusinessType } from './business-profile-types'
 import { INDUSTRY_CATALOG_PRESETS } from './industry-catalog-presets'
@@ -26,16 +27,22 @@ export async function getBusinessProfile(): Promise<{
             }
         }
 
+        const portalCtx = await resolveUserPortalContext(supabase, user)
+        const targetUserId = portalCtx.employerId || user.id
+        const dataClient = (portalCtx.employerId && process.env.SUPABASE_SERVICE_ROLE_KEY)
+            ? await createAdminClient()
+            : supabase
+
         const [settingsRes, profileRes] = await Promise.all([
-            supabase
+            dataClient
                 .from('invoice_settings')
                 .select('business_type, business_metadata')
-                .eq('user_id', user.id)
+                .eq('user_id', targetUserId)
                 .maybeSingle(),
-            supabase
+            dataClient
                 .from('user_profiles')
                 .select('business_type, role')
-                .eq('id', user.id)
+                .eq('id', targetUserId)
                 .maybeSingle()
         ])
 

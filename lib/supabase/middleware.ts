@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { PASSWORD_RECOVERY_COOKIE, isRecoverySessionAccessToken } from '@/lib/auth-recovery'
 
 /**
  * Add security headers to response
@@ -59,13 +60,26 @@ export async function updateSession(request: NextRequest) {
         })
 
         const pathname = request.nextUrl.pathname
-        const needsAuthLookup =
+        const hasRecoveryCookie = request.cookies.get(PASSWORD_RECOVERY_COOKIE)?.value === '1'
+        const isProtectedPortalRoute =
             pathname.startsWith('/dashboard') ||
+            pathname.startsWith('/employee') ||
+            pathname.startsWith('/hr-dashboard') ||
+            pathname.startsWith('/manager-dashboard') ||
+            pathname.startsWith('/finance-dashboard') ||
+            pathname.startsWith('/sales-dashboard') ||
+            pathname.startsWith('/it-dashboard') ||
+            pathname.startsWith('/ca-dashboard') ||
+            pathname.startsWith('/admin')
+
+        const needsAuthLookup =
+            isProtectedPortalRoute ||
             pathname.startsWith('/login') ||
-            pathname.startsWith('/signup')
+            pathname.startsWith('/signup') ||
+            pathname.startsWith('/reset-password')
 
         // Skip Supabase user lookup for public routes to reduce TTFB.
-        if (!needsAuthLookup) {
+        if (!needsAuthLookup && !hasRecoveryCookie) {
             return addSecurityHeaders(supabaseResponse)
         }
 
@@ -104,19 +118,29 @@ export async function updateSession(request: NextRequest) {
             data: { user },
         } = await supabase.auth.getUser()
 
-        // Protect /dashboard
-        if (request.nextUrl.pathname.startsWith('/dashboard') && !user) {
+        let inRecovery = hasRecoveryCookie
+        if (user && !inRecovery) {
+            const { data: { session } } = await supabase.auth.getSession()
+            inRecovery = isRecoverySessionAccessToken(session?.access_token)
+        }
+
+        // Never allow an uncompleted password-recovery session to auto-enter dashboards or bypass reset-password
+        if (user && inRecovery && (isProtectedPortalRoute || pathname.startsWith('/login') || pathname.startsWith('/signup'))) {
+            const url = request.nextUrl.clone()
+            url.pathname = '/reset-password'
+            url.search = ''
+            return addSecurityHeaders(NextResponse.redirect(url))
+        }
+
+        // Protect /dashboard and /employee portals
+        if ((pathname.startsWith('/dashboard') || pathname.startsWith('/employee')) && !user) {
             const url = request.nextUrl.clone()
             url.pathname = '/login'
             return addSecurityHeaders(NextResponse.redirect(url))
         }
 
-        // Redirect to dashboard if logged in and trying to access auth pages (but allow POST for forms)
-        if ((request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/signup')) && user && request.method === 'GET') {
-            const url = request.nextUrl.clone()
-            url.pathname = '/dashboard'
-            return addSecurityHeaders(NextResponse.redirect(url))
-        }
+        // Note: Authenticated /login and /signup redirects are handled in the page Server Components
+        // via resolveUserPortalContext so employees, HR, managers, and CAs route to their proper portals.
 
         return addSecurityHeaders(supabaseResponse)
     } catch (error) {

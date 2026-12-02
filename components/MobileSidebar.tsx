@@ -12,6 +12,7 @@ import { getMyCAProfile } from "@/lib/ca-profile-actions"
 import { getBusinessProfile } from "@/lib/business-profile-actions"
 import type { BusinessType } from "@/lib/business-profile-types"
 import { isPosSupported, isProposalSupported } from "@/lib/business-profile-types"
+import { getDashboardHomeHref, isDashboardRouteVisibleForRole } from "@/lib/role-navigation"
 
 const mobileTabs = [
     {
@@ -36,7 +37,8 @@ const mobileTabs = [
     },
 ]
 
-export function MobileSidebar() {
+export function MobileSidebar({ portalRole }: { portalRole?: string }) {
+    const homeHref = getDashboardHomeHref(portalRole)
     const [isOpen, setIsOpen] = useState(false)
     const [isCA, setIsCA] = useState<boolean | null>(null)
     const [businessProfile, setBusinessProfile] = useState<{
@@ -122,6 +124,12 @@ export function MobileSidebar() {
                     icon: FileText,
                     href: '/invoices',
                     color: "text-slate-900"
+                },
+                {
+                    label: 'Quotes & Proforma',
+                    icon: FileText,
+                    href: '/invoices/quotes',
+                    color: "text-indigo-600"
                 },
                 {
                     label: 'CRM & Pipeline',
@@ -387,7 +395,7 @@ export function MobileSidebar() {
                 <div className="flex flex-col h-full">
                     {/* Logo */}
                     <div className="px-4 py-5 border-b border-slate-150">
-                        <Link href="/dashboard" className="flex items-center gap-3" onClick={closeSidebar}>
+                        <Link href={homeHref} className="flex items-center gap-3" onClick={closeSidebar}>
                             <div className="relative w-9 h-9">
                                 <Image 
                                     src="/logo-icon.svg" 
@@ -406,14 +414,17 @@ export function MobileSidebar() {
                     <div className="flex-1 overflow-y-auto px-3 py-4 custom-scrollbar">
                         <div className="space-y-4">
                             {sections.map((section) => {
-                                if (section.items.length === 0) return null
+                                const visibleItems = section.items.filter((route) =>
+                                    isDashboardRouteVisibleForRole(route.href, portalRole)
+                                )
+                                if (visibleItems.length === 0) return null
 
                                 return (
                                     <div key={section.title} className="space-y-1">
                                         <h5 className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mt-2 mb-1">
                                             {section.title}
                                         </h5>
-                                        {section.items.map((route) => {
+                                        {visibleItems.map((route) => {
                                             const isActiveRoute = pathname === route.href
                                             return (
                                                 <Link

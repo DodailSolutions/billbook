@@ -5,6 +5,7 @@ import { SupportChatbot } from "@/components/SupportChatbot"
 import { BarcodeRightSidebar } from "@/components/barcode/BarcodeRightSidebar"
 import { FirstTimeOnboardingTour } from "@/components/onboarding/FirstTimeOnboardingTour"
 import { createClient } from "@/lib/supabase/server"
+import { resolveUserPortalContext } from "@/lib/auth-routing"
 import { redirect } from "next/navigation"
 
 export default async function DashboardLayout({
@@ -19,13 +20,8 @@ export default async function DashboardLayout({
         redirect('/login')
     }
 
-    const { data: profile } = await supabase
-        .from('user_profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single()
-
-    if (profile?.role === 'employee') {
+    const portalCtx = await resolveUserPortalContext(supabase, user)
+    if (portalCtx.isEmployeePortalUser) {
         redirect('/employee/dashboard')
     }
 
@@ -34,11 +30,11 @@ export default async function DashboardLayout({
             <PlanExpiryChecker />
             
             {/* Mobile Sidebar */}
-            <MobileSidebar />
+            <MobileSidebar portalRole={portalCtx.role} />
             
             {/* Desktop Sidebar */}
             <div className="hidden lg:block h-screen sticky top-0 z-80 bg-gray-900">
-                <Sidebar />
+                <Sidebar portalRole={portalCtx.role} />
             </div>
             
             {/* Main Content */}

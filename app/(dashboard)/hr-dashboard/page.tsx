@@ -30,12 +30,13 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { getEmployees } from '@/lib/payroll-actions'
+import { getEmployees, getHrPolicy, saveHrPolicy } from '@/lib/payroll-actions'
 import { getCctvCameras, getDailyMovementAudit, getPayrollShifts, EmployeeDailyAudit, CctvCamera, PayrollShift } from '@/lib/cctv-attendance-actions'
+import { getBusinessProfile } from '@/lib/business-profile-actions'
 import { Employee } from '@/lib/payroll-types'
 
 interface OrgPolicy {
-    businessType: 'it_software' | 'digital_marketing' | 'retail_hospitality' | 'general'
+    businessType: 'it_software' | 'digital_marketing' | 'retail_hospitality' | 'event_management' | 'general'
     workModel: 'hybrid' | 'in_office' | 'remote_first'
     coreHours: string
     wfhDaysAllowed: number
@@ -54,7 +55,7 @@ export default function HrDashboardPage() {
     const [loading, setLoading] = useState(true)
 
     // Organization Rules & Guidelines State
-    const [policyType, setPolicyType] = useState<'it_software' | 'digital_marketing' | 'retail_hospitality' | 'general'>('it_software')
+    const [policyType, setPolicyType] = useState<'it_software' | 'digital_marketing' | 'retail_hospitality' | 'event_management' | 'general'>('it_software')
     const [policy, setPolicy] = useState<OrgPolicy>({
         businessType: 'it_software',
         workModel: 'hybrid',
@@ -79,16 +80,26 @@ export default function HrDashboardPage() {
         async function loadHrData() {
             setLoading(true)
             try {
-                const [empData, camData, shiftData, auditData] = await Promise.all([
+                const [empData, camData, shiftData, auditData, bProfile, savedPolicy] = await Promise.all([
                     getEmployees(),
                     getCctvCameras(),
                     getPayrollShifts(),
-                    getDailyMovementAudit()
+                    getDailyMovementAudit(),
+                    getBusinessProfile().catch(() => null),
+                    getHrPolicy().catch(() => null),
                 ])
                 setEmployees(empData.filter(e => e.status === 'active'))
                 setCameras(camData)
                 setShifts(shiftData)
                 setAudits(auditData)
+                if (savedPolicy) {
+                    setPolicyType(savedPolicy.businessType)
+                    setPolicy(savedPolicy)
+                } else if (bProfile?.businessType === 'event_management') {
+                    handleApplyIndustryPreset('event_management')
+                } else if (bProfile?.businessType === 'digital_marketing') {
+                    handleApplyIndustryPreset('digital_marketing')
+                }
             } catch (err) {
                 console.error('Error loading HR dashboard data:', err)
             } finally {
@@ -124,6 +135,18 @@ export default function HrDashboardPage() {
                 dressCode: 'Creative Casual / Agency Chic',
                 codeOfConduct: 'Confidentiality of client ad accounts, brand asset guidelines, and social media policy conformance.'
             })
+        } else if (preset === 'event_management') {
+            setPolicy({
+                businessType: 'event_management',
+                workModel: 'hybrid',
+                coreHours: '10:00 AM - 7:00 PM (On-Site Call Times on Event Days)',
+                wfhDaysAllowed: 1,
+                leaveNoticeDays: 5,
+                overtimeMultiplier: 'Comp-Off + Event Day Allowance',
+                noticePeriodDays: 30,
+                dressCode: 'Smart Business / Event Crew Black & ID Badge on Venue',
+                codeOfConduct: 'Strict client & vendor NDA compliance, punctual venue load-in punch-in, BEO run-of-show adherence, and zero unapproved vendor commitments.'
+            })
         } else if (preset === 'retail_hospitality') {
             setPolicy({
                 businessType: 'retail_hospitality',
@@ -151,9 +174,12 @@ export default function HrDashboardPage() {
         }
     }
 
-    const handleSavePolicy = () => {
-        setPolicySaved(true)
-        setTimeout(() => setPolicySaved(false), 3000)
+    const handleSavePolicy = async () => {
+        const res = await saveHrPolicy(policy)
+        if (res.success) {
+            setPolicySaved(true)
+            setTimeout(() => setPolicySaved(false), 3000)
+        }
     }
 
     const activeEmployeesCount = employees.length
@@ -288,7 +314,16 @@ export default function HrDashboardPage() {
                                     policyType === 'retail_hospitality' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                                 }`}
                             >
-                                Retail & Hospitality
+                                Retail &amp; Hospitality
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleApplyIndustryPreset('event_management')}
+                                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
+                                    policyType === 'event_management' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                            >
+                                Event &amp; MICE
                             </button>
                         </div>
                     </div>

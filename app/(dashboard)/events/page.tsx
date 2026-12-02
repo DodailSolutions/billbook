@@ -1,7 +1,8 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { getEventProjects, saveEventProjects } from '@/lib/event-actions'
 import {
   PartyPopper,
   MapPin,
@@ -166,6 +167,28 @@ export default function EventCommandCenterPage() {
   const [selectedEventId, setSelectedEventId] = useState<string>(INITIAL_EVENTS[0].id)
   const [activeTab, setActiveTab] = useState<'pnl' | 'beo' | 'milestones' | 'crew'>('pnl')
   const [showNewEventModal, setShowNewEventModal] = useState(false)
+  const hasHydratedEvents = useRef(false)
+
+  useEffect(() => {
+    let active = true
+    getEventProjects().then((saved) => {
+      if (active && saved && saved.length > 0) {
+        setEvents(saved)
+        setSelectedEventId(saved[0].id)
+      }
+    }).catch(() => {}).finally(() => {
+      if (active) hasHydratedEvents.current = true
+    })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    if (!hasHydratedEvents.current) return
+    const timer = setTimeout(() => {
+      saveEventProjects(events).catch(() => {})
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [events])
 
   // New Event Form
   const [newEvtName, setNewEvtName] = useState('')

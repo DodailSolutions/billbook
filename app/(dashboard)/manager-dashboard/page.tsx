@@ -23,12 +23,16 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/Button'
 import { getDailyMovementAudit, EmployeeDailyAudit } from '@/lib/cctv-attendance-actions'
 import { getEmployees, getTodayWorkModeSummary, TodayWorkModeBreakdown } from '@/lib/payroll-actions'
+import { getBusinessProfile } from '@/lib/business-profile-actions'
+import { getEventProjects, type EventProjectRecord } from '@/lib/event-actions'
 import { Employee } from '@/lib/payroll-types'
 
 export default function ManagerDashboardPage() {
     const [employees, setEmployees] = useState<Employee[]>([])
     const [audits, setAudits] = useState<EmployeeDailyAudit[]>([])
     const [workModeSummary, setWorkModeSummary] = useState<TodayWorkModeBreakdown>({ wfhCount: 0, officeCount: 0, notPunchedInCount: 0, records: [] })
+    const [businessType, setBusinessType] = useState<string>('services')
+    const [eventProjects, setEventProjects] = useState<EventProjectRecord[]>([])
     const [loading, setLoading] = useState(true)
 
     const todayStr = new Date().toLocaleDateString('en-US', { 
@@ -42,14 +46,22 @@ export default function ManagerDashboardPage() {
         async function loadManagerData() {
             setLoading(true)
             try {
-                const [empData, auditData, modeData] = await Promise.all([
+                const [empData, auditData, modeData, bProfile, eventsData] = await Promise.all([
                     getEmployees(),
                     getDailyMovementAudit(),
                     getTodayWorkModeSummary(),
+                    getBusinessProfile().catch(() => null),
+                    getEventProjects().catch(() => null),
                 ])
                 setEmployees(empData.filter(e => e.status === 'active'))
                 setAudits(auditData)
                 setWorkModeSummary(modeData)
+                if (bProfile?.businessType) {
+                    setBusinessType(bProfile.businessType)
+                }
+                if (Array.isArray(eventsData)) {
+                    setEventProjects(eventsData)
+                }
             } catch (err) {
                 console.error('Error loading manager dashboard:', err)
             } finally {
@@ -90,6 +102,14 @@ export default function ManagerDashboardPage() {
                                 Team Movements Feed
                             </Button>
                         </Link>
+                        {businessType === 'event_management' && (
+                            <Link href="/events">
+                                <Button className="bg-rose-600 hover:bg-rose-700 text-white font-semibold shadow-sm text-xs gap-1.5 h-9">
+                                    <CalendarCheck className="w-4 h-4" />
+                                    Events &amp; BEO Hub
+                                </Button>
+                            </Link>
+                        )}
                         <Link href="/invoices/new">
                             <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm text-xs gap-1.5 h-9">
                                 <Plus className="w-4 h-4" />
@@ -154,6 +174,52 @@ export default function ManagerDashboardPage() {
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Active Event Projects & Crew Readiness (Event Management Vertical) */}
+            {(businessType === 'event_management' || eventProjects.length > 0) && (
+                <Card className="border-rose-200/80 shadow-xs bg-white">
+                    <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                            <CardTitle className="text-base font-bold text-slate-900">
+                                Active Event Projects &amp; Operations Readiness
+                            </CardTitle>
+                            <CardDescription className="text-xs text-slate-500">
+                                Live events, BEO timelines, vendor commitments, and confirmed crew counts.
+                            </CardDescription>
+                        </div>
+                        <Link href="/events" className="text-xs font-bold text-rose-600 hover:underline">
+                            Open Events &amp; BEO Hub →
+                        </Link>
+                    </CardHeader>
+                    <CardContent>
+                        {eventProjects.length === 0 ? (
+                            <p className="text-xs text-slate-500 py-2">
+                                No saved event projects yet. Open Events &amp; BEO Hub to create or sync your first event.
+                            </p>
+                        ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {eventProjects.slice(0, 4).map((evt) => (
+                                    <div key={evt.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5 text-xs">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div>
+                                                <p className="font-bold text-slate-900">{evt.name}</p>
+                                                <p className="text-[11px] text-slate-500">{evt.clientName} • {evt.venue}</p>
+                                            </div>
+                                            <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-semibold text-slate-700 shrink-0">
+                                                {evt.startDate}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between pt-1 text-[11px] text-slate-600">
+                                            <span>{evt.vendors.length} vendors • {evt.crew.length} crew</span>
+                                            <span className="font-bold text-emerald-700">₹{Math.round(evt.quotedRevenue).toLocaleString('en-IN')}</span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            )}
 
             {/* Live WFH vs In-Office Breakdown */}
             <Card className="border-slate-200/80 shadow-xs bg-white">

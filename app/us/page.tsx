@@ -11,6 +11,7 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { createClient } from '@/lib/supabase/server'
 import { RegionSwitcher } from '@/components/RegionSwitcher'
 import { PublicHeaderAuth } from '@/components/PublicHeaderAuth'
+import { getPublicAuthPortalState } from '@/app/(auth)/actions'
 import { getRegionalCMS } from '../(superadmin)/admin/cms/actions'
 
 export const dynamic = 'force-dynamic'
@@ -126,17 +127,19 @@ const GLOBAL_COUNTRIES = [
 export default async function USInternationalLandingPage() {
   let cms: any = null
   let isAuthenticated = false
+  let portalRoute = '/dashboard'
   let starterMonthly = 9
   let starterYearly = 49
 
   try {
-    const [supabase, cmsData] = await Promise.all([
+    const [supabase, cmsData, authState] = await Promise.all([
       createClient(),
-      getRegionalCMS('US').catch(() => null)
+      getRegionalCMS('US').catch(() => null),
+      getPublicAuthPortalState().catch(() => ({ authenticated: false, portalRoute: '/dashboard' })),
     ])
     cms = cmsData
-    const { data: { user } } = await supabase.auth.getUser()
-    isAuthenticated = !!user
+    isAuthenticated = authState.authenticated
+    portalRoute = authState.portalRoute
 
     const { data: dbPlans } = await supabase
       .from('subscription_plans')
@@ -217,7 +220,7 @@ export default async function USInternationalLandingPage() {
           <div className="flex items-center gap-2 sm:gap-3">
             <RegionSwitcher />
             <ThemeToggle />
-            <PublicHeaderAuth initialAuthenticated={isAuthenticated} />
+            <PublicHeaderAuth initialAuthenticated={isAuthenticated} initialPortalRoute={portalRoute} />
           </div>
         </div>
       </nav>

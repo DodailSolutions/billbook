@@ -146,10 +146,22 @@ export const VERTICAL_TEAM_DESIGNATIONS: Record<string, string[]> = {
         'Site Visit & CRM Executive'
     ],
     event_management: [
+        'Event Operations Head',
+        'Event Manager (MICE & Destination)',
+        'Event Manager (Corporate & Special)',
+        'Sales & Marketing Head',
+        'Business Development Manager',
+        'Digital Marketing Manager',
+        'Finance & Accounts Head',
+        'Billing & Receivables Executive',
+        'HR Manager',
+        'Vendor & Procurement Executive',
+        'Event Coordinator',
+        'Theme Planner & Designer',
+        'Photo & Video Editor',
+        'Client Servicing Support Executive',
         'Production Director',
-        'Creative Event Designer',
         'Stage & Audio-Visual Tech',
-        'Artist & Hospitality Coordinator'
     ],
     art_crafts: [
         'Lead Artist / Studio Owner',

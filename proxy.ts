@@ -2,17 +2,32 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
 
 export async function proxy(request: NextRequest) {
-    const { pathname } = request.nextUrl
+    const { pathname, searchParams } = request.nextUrl
+
+    // If Supabase auth redirected to root with a PKCE code or OTP token_hash,
+    // forward to /auth/callback before any regional/geo redirects drop the params.
+    if (
+        pathname === '/' &&
+        (searchParams.has('code') || (searchParams.has('token_hash') && searchParams.has('type')))
+    ) {
+        const callbackUrl = request.nextUrl.clone()
+        callbackUrl.pathname = '/auth/callback'
+        return NextResponse.redirect(callbackUrl)
+    }
     
     // Skip middleware for static files, API routes, and already on regional routes
     if (
         pathname.startsWith('/_next') ||
         pathname.startsWith('/api') ||
+        pathname.startsWith('/auth') ||
         pathname.startsWith('/ae') ||
         pathname.startsWith('/us') ||
         pathname.startsWith('/login') ||
         pathname.startsWith('/signup') ||
+        pathname.startsWith('/forgot-password') ||
+        pathname.startsWith('/reset-password') ||
         pathname.startsWith('/dashboard') ||
+        pathname.startsWith('/employee') ||
         pathname.includes('.') // Skip files with extensions
     ) {
         return await updateSession(request)

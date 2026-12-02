@@ -46,7 +46,7 @@ export default function EmployeeDirectoryPage() {
     // Login credentials & Role Sync
     const [allowLogin, setAllowLogin] = useState(false)
     const [password, setPassword] = useState('')
-    const [role, setRole] = useState<'employee' | 'client_relationship_manager' | 'relationship_agent' | 'manager' | 'hr' | 'admin'>('employee')
+    const [role, setRole] = useState<'employee' | 'client_relationship_manager' | 'relationship_agent' | 'manager' | 'hr' | 'accountant' | 'it_support' | 'admin'>('employee')
     const [employmentType, setEmploymentType] = useState<'full_time' | 'part_time' | 'contract' | 'intern'>('full_time')
 
     // Salary fields
@@ -530,6 +530,8 @@ export default function EmployeeDirectoryPage() {
                                                 <option value="relationship_agent">Relationship Agent (Field Rep / Support Agent)</option>
                                                 <option value="manager">Operations Manager (Daily Operations & Approvals)</option>
                                                 <option value="hr">HR Executive (Workforce, Leaves & Employee Directory)</option>
+                                                <option value="accountant">Finance &amp; Accounts / Accountant (Invoices, TDS, GST &amp; Books)</option>
+                                                <option value="it_support">IT &amp; Systems Partner (CRM, AI, Integrations &amp; CCTV)</option>
                                                 <option value="admin">Administrator (Full Operations & Staff Oversight)</option>
                                             </select>
                                         </div>

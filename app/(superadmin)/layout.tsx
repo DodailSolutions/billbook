@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation'
 import { checkSuperAdminAccess } from '@/lib/admin-auth'
+import { createClient } from '@/lib/supabase/server'
+import { resolveUserPortalContext } from '@/lib/auth-routing'
 import { AdminSidebar } from "@/components/AdminSidebar"
 import { MobileAdminSidebar } from "@/components/MobileAdminSidebar"
 
@@ -11,7 +13,13 @@ export default async function SuperAdminLayout({
     const isSuperAdmin = await checkSuperAdminAccess()
 
     if (!isSuperAdmin) {
-        redirect('/dashboard')
+        const supabase = await createClient()
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) {
+            redirect('/login')
+        }
+        const portalCtx = await resolveUserPortalContext(supabase, user)
+        redirect(portalCtx.portalRoute)
     }
 
     return (

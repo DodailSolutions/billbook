@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
+import { getCurrentEmployeePortalAccess } from '@/lib/payroll-actions'
 import { Home, Plane, FileText, LogOut, Menu, X, IndianRupee } from 'lucide-react'
 
 export default function EmployeePortalLayout({
@@ -22,39 +23,23 @@ export default function EmployeePortalLayout({
 
     useEffect(() => {
         const verifyEmployee = async () => {
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user) {
-                router.push('/login')
-                return
-            }
-
-            // Check if they are an employee or have an active employee record
-            const { data: profile } = await supabase
-                .from('user_profiles')
-                .select('role, business_name')
-                .eq('id', user.id)
-                .single()
-
-            const { data: emp } = await supabase
-                .from('employees')
-                .select('name')
-                .eq('employee_user_id', user.id)
-                .maybeSingle()
-
-            const isEmployeeRole = profile?.role === 'employee' || profile?.role === 'staff' || profile?.role === 'relationship_agent'
-            if (!isEmployeeRole && !emp) {
-                if (profile?.role === 'hr' || profile?.role === 'hr_executive') {
-                    router.push('/hr-dashboard')
-                } else {
-                    router.push('/dashboard')
+            try {
+                const access = await getCurrentEmployeePortalAccess()
+                if (!access.authenticated) {
+                    router.push('/login')
+                    return
                 }
-                return
+                if (!access.allowed) {
+                    router.push(access.redirectTo || '/dashboard')
+                    return
+                }
+                if (access.employeeName) {
+                    setUserName(access.employeeName)
+                }
+                setLoading(false)
+            } catch {
+                router.push('/login')
             }
-
-            if (emp) {
-                setUserName(emp.name)
-            }
-            setLoading(false)
         }
 
         verifyEmployee()

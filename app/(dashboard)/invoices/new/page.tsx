@@ -20,6 +20,7 @@ interface NewInvoicePageProps {
         title?: string
         leadId?: string
         organizationId?: string
+        type?: string
     }>
 }
 
@@ -30,6 +31,7 @@ export default async function NewInvoicePage(props: NewInvoicePageProps) {
     const initialTitle = searchParams?.title || undefined
     const initialLeadId = searchParams?.leadId || undefined
     const initialOrganizationId = searchParams?.organizationId || undefined
+    const initialDocumentType = searchParams?.type === 'proforma' ? 'proforma' : 'standard'
 
     let customers: Customer[] = []
     let organizations: Organization[] = []
@@ -134,6 +136,7 @@ export default async function NewInvoicePage(props: NewInvoicePageProps) {
                 initialAmount={initialAmount}
                 initialTitle={initialTitle}
                 initialLeadId={initialLeadId}
+                initialDocumentType={initialDocumentType}
                 businessProfile={businessProfile}
             />
         </div>

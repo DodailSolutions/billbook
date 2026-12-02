@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { getEmployeePortalData, getTodayEmployeePunch, recordEmployeePunch } from '@/lib/payroll-actions'
+import { getEmployeePortalData, getTodayEmployeePunch, recordEmployeePunch, getHrPolicy, type OrgHrPolicy } from '@/lib/payroll-actions'
 import { getBusinessProfile } from '@/lib/business-profile-actions'
+import { getEmployeeEventCallSheets, type EmployeeCallSheetSummary } from '@/lib/event-actions'
 import { Employee, EmployeeLeaveBalance } from '@/lib/payroll-types'
 import { Card, CardContent } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -29,6 +30,8 @@ export default function EmployeeDashboard() {
     const [attendanceStats, setAttendanceStats] = useState({ present: 0, absent: 0, halfDay: 0, total: 0 })
     const [leaveBalances, setLeaveBalances] = useState<EmployeeLeaveBalance[]>([])
     const [businessType, setBusinessType] = useState<string>('standard')
+    const [orgPolicy, setOrgPolicy] = useState<OrgHrPolicy | null>(null)
+    const [eventCallSheets, setEventCallSheets] = useState<EmployeeCallSheetSummary[]>([])
     const [loading, setLoading] = useState(true)
 
     // Interactive Check-In & Timeclock State
@@ -43,16 +46,24 @@ export default function EmployeeDashboard() {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const [data, profile, todayPunch] = await Promise.all([
+                const [data, profile, todayPunch, hrPolicy, callSheets] = await Promise.all([
                     getEmployeePortalData(),
                     getBusinessProfile().catch(() => null),
                     getTodayEmployeePunch().catch(() => null),
+                    getHrPolicy().catch(() => null),
+                    getEmployeeEventCallSheets().catch(() => []),
                 ])
                 setEmployee(data.employee)
                 setAttendanceStats(data.attendanceStats)
                 setLeaveBalances(data.leaveBalances)
                 if (profile?.businessType) {
                     setBusinessType(profile.businessType)
+                }
+                if (hrPolicy) {
+                    setOrgPolicy(hrPolicy)
+                }
+                if (Array.isArray(callSheets)) {
+                    setEventCallSheets(callSheets)
                 }
                 if (todayPunch) {
                     setCheckedInTime(todayPunch.checkIn)
@@ -336,6 +347,57 @@ export default function EmployeeDashboard() {
                 )
             })()}
 
+            {/* Live Event Crew Call-Sheets (Event Management Vertical) */}
+            {(businessType === 'event_management' || eventCallSheets.length > 0) && (
+                <Card className="border-rose-200/80 bg-white shadow-sm">
+                    <CardContent className="p-5 space-y-3">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                                    Live Event Assignments
+                                </span>
+                                <h3 className="font-bold text-sm text-gray-900 mt-1">Upcoming Event Call-Sheets &amp; Run-of-Show</h3>
+                            </div>
+                            <span className="text-xs font-semibold text-slate-500">
+                                {eventCallSheets.length} active {eventCallSheets.length === 1 ? 'event' : 'events'}
+                            </span>
+                        </div>
+                        {eventCallSheets.length === 0 ? (
+                            <p className="text-xs text-slate-500">
+                                No active event call-sheets published yet. Your Event Manager can add events &amp; crew call times in the Events &amp; BEO Hub.
+                            </p>
+                        ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {eventCallSheets.slice(0, 4).map((evt) => (
+                                    <div key={evt.eventId} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 space-y-2 text-xs">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div>
+                                                <p className="font-bold text-slate-900">{evt.eventName}</p>
+                                                <p className="text-[11px] text-slate-500">{evt.clientName} • {evt.venue}</p>
+                                            </div>
+                                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 shrink-0">
+                                                {evt.startDate}
+                                            </span>
+                                        </div>
+                                        {evt.crew.length > 0 && (
+                                            <div className="pt-1 border-t border-slate-200/60 space-y-1">
+                                                <p className="text-[10px] font-bold uppercase text-slate-400">Crew Call Times</p>
+                                                {evt.crew.slice(0, 3).map((c) => (
+                                                    <div key={c.id} className="flex items-center justify-between text-[11px]">
+                                                        <span className="font-medium text-slate-700">{c.name} ({c.role})</span>
+                                                        <span className="font-bold text-indigo-700">{c.callTime}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            )}
+
             {/* Quick Action Hub: Leaves, Payslips, Commissions */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Link href="/employee/commissions" className="block min-w-0">
@@ -537,21 +599,35 @@ export default function EmployeeDashboard() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs pt-1">
                         <div className="p-3 bg-slate-50 rounded-xl space-y-1">
-                            <span className="text-gray-400 uppercase text-[10px] font-bold block">Core Hours & Timings</span>
-                            <p className="font-bold text-gray-800">10:00 AM - 7:00 PM</p>
-                            <p className="text-[11px] text-gray-500">Includes 45-min lunch break</p>
+                            <span className="text-gray-400 uppercase text-[10px] font-bold block">Core Hours &amp; Timings</span>
+                            <p className="font-bold text-gray-800">{orgPolicy?.coreHours || '10:00 AM - 7:00 PM'}</p>
+                            <p className="text-[11px] text-gray-500">{orgPolicy?.dressCode || 'Includes 45-min lunch break'}</p>
                         </div>
                         <div className="p-3 bg-slate-50 rounded-xl space-y-1">
                             <span className="text-gray-400 uppercase text-[10px] font-bold block">Remote / WFH Allowance</span>
-                            <p className="font-bold text-emerald-700">2 Days / Week (Hybrid)</p>
-                            <p className="text-[11px] text-gray-500">Requires advance Slack check-in</p>
+                            <p className="font-bold text-emerald-700">
+                                {orgPolicy
+                                    ? `${orgPolicy.wfhDaysAllowed} Days / Week (${orgPolicy.workModel.replace('_', '-')})`
+                                    : '2 Days / Week (Hybrid)'}
+                            </p>
+                            <p className="text-[11px] text-gray-500">{orgPolicy?.overtimeMultiplier || 'Requires advance check-in'}</p>
                         </div>
                         <div className="p-3 bg-slate-50 rounded-xl space-y-1">
                             <span className="text-gray-400 uppercase text-[10px] font-bold block">Planned Leave Notice</span>
-                            <p className="font-bold text-gray-800">3 Working Days in Advance</p>
-                            <p className="text-[11px] text-gray-500">Apply via Leaves Self-Service</p>
+                            <p className="font-bold text-gray-800">
+                                {orgPolicy ? `${orgPolicy.leaveNoticeDays} Working Days in Advance` : '3 Working Days in Advance'}
+                            </p>
+                            <p className="text-[11px] text-gray-500">
+                                {orgPolicy?.noticePeriodDays ? `Notice period: ${orgPolicy.noticePeriodDays} days` : 'Apply via Leaves Self-Service'}
+                            </p>
                         </div>
                     </div>
+                    {orgPolicy?.codeOfConduct && (
+                        <div className="p-3 bg-indigo-50/50 rounded-xl border border-indigo-100 text-xs text-slate-700">
+                            <span className="font-bold text-indigo-900">Code of Conduct: </span>
+                            {orgPolicy.codeOfConduct}
+                        </div>
+                    )}
                 </CardContent>
             </Card>
         </div>

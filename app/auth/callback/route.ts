@@ -1,6 +1,31 @@
 import { createClient } from '@/lib/supabase/server'
+import { resolveUserPortalContext } from '@/lib/auth-routing'
+import {
+    PASSWORD_RECOVERY_COOKIE,
+    PASSWORD_RECOVERY_INTENT_COOKIE,
+    isRecoverySessionAccessToken,
+} from '@/lib/auth-recovery'
 import { NextResponse, type NextRequest } from 'next/server'
 import { type EmailOtpType } from '@supabase/supabase-js'
+
+function redirectToPasswordReset(requestUrl: string) {
+    const response = NextResponse.redirect(new URL('/reset-password', requestUrl))
+    response.cookies.delete(PASSWORD_RECOVERY_INTENT_COOKIE)
+    response.cookies.set(PASSWORD_RECOVERY_COOKIE, '1', {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 15,
+        secure: process.env.NODE_ENV === 'production',
+    })
+    return response
+}
+
+function redirectAndClearRecoveryIntent(targetUrl: URL) {
+    const response = NextResponse.redirect(targetUrl)
+    response.cookies.delete(PASSWORD_RECOVERY_INTENT_COOKIE)
+    return response
+}
 
 export async function GET(request: NextRequest) {
     const requestUrl = new URL(request.url)
@@ -10,6 +35,8 @@ export async function GET(request: NextRequest) {
     const error = requestUrl.searchParams.get('error')
     const error_description = requestUrl.searchParams.get('error_description')
     const next = requestUrl.searchParams.get('next') || '/dashboard'
+    const hasRecoveryIntent = request.cookies.get(PASSWORD_RECOVERY_INTENT_COOKIE)?.value === '1'
+    const isExplicitRecovery = type === 'recovery' || next.includes('reset-password')
 
     // Handle errors from Supabase auth flow
     if (error || error_description) {
@@ -24,16 +51,20 @@ export async function GET(request: NextRequest) {
 
     // 1. Support token_hash verification (works cross-device without PKCE cookies)
     if (token_hash && type) {
-        const { error: verifyError } = await supabase.auth.verifyOtp({
+        const { data: verifyData, error: verifyError } = await supabase.auth.verifyOtp({
             type,
             token_hash,
         })
 
         if (!verifyError) {
-            if (type === 'recovery' || next.includes('reset-password')) {
-                return NextResponse.redirect(new URL('/reset-password', request.url))
+            if (isExplicitRecovery || isRecoverySessionAccessToken(verifyData?.session?.access_token)) {
+                return redirectToPasswordReset(request.url)
             }
-            return NextResponse.redirect(new URL(next, request.url))
+            if (verifyData?.user && next === '/dashboard') {
+                const portalCtx = await resolveUserPortalContext(supabase, verifyData.user)
+                return redirectAndClearRecoveryIntent(new URL(portalCtx.portalRoute, request.url))
+            }
+            return redirectAndClearRecoveryIntent(new URL(next, request.url))
         }
 
         console.error('Error verifying token hash:', verifyError)
@@ -54,6 +85,11 @@ export async function GET(request: NextRequest) {
             // However, Supabase's server already verified the email during the /auth/v1/verify hop!
             // Redirect to login with a friendly message instead of a technical error.
             if (exchangeError.message?.includes('PKCE') || exchangeError.message?.includes('code verifier')) {
+                if (isExplicitRecovery || hasRecoveryIntent) {
+                    return redirectAndClearRecoveryIntent(
+                        new URL('/forgot-password?error=' + encodeURIComponent('Please open the password reset link in the same browser where you requested it, or request a new reset link below.'), request.url)
+                    )
+                }
                 return NextResponse.redirect(
                     new URL('/login?message=' + encodeURIComponent('Email verified successfully! Please sign in with your password.'), request.url)
                 )
@@ -64,17 +100,35 @@ export async function GET(request: NextRequest) {
             )
         }
 
-        // Check if this is a password recovery session
+        // Check if this is a password recovery session (even if Supabase stripped query params)
         if (data?.session) {
-            const { data: { user } } = await supabase.auth.getUser()
-            
-            // Check if user needs to reset password (recovery flow)
-            if (requestUrl.searchParams.get('type') === 'recovery' || next.includes('reset-password')) {
-                return NextResponse.redirect(new URL('/reset-password', request.url))
+            const isRecovery =
+                isExplicitRecovery ||
+                isRecoverySessionAccessToken(data.session.access_token) ||
+                (hasRecoveryIntent && type !== 'signup' && type !== 'email')
+
+            if (isRecovery) {
+                return redirectToPasswordReset(request.url)
+            }
+
+            if (data.session.user && next === '/dashboard') {
+                const portalCtx = await resolveUserPortalContext(supabase, data.session.user)
+                return redirectAndClearRecoveryIntent(new URL(portalCtx.portalRoute, request.url))
             }
         }
     }
 
+    // Fallback: if explicit recovery params or already in a recovery session, send to reset-password with recovery cookie
+    const { data: { session: existingSession } } = await supabase.auth.getSession()
+    if (isExplicitRecovery || (existingSession && isRecoverySessionAccessToken(existingSession.access_token))) {
+        return redirectToPasswordReset(request.url)
+    }
+
+    if (existingSession?.user && next === '/dashboard') {
+        const portalCtx = await resolveUserPortalContext(supabase, existingSession.user)
+        return redirectAndClearRecoveryIntent(new URL(portalCtx.portalRoute, request.url))
+    }
+
     // URL to redirect to after sign in process completes
-    return NextResponse.redirect(new URL(next, request.url))
+    return redirectAndClearRecoveryIntent(new URL(next, request.url))
 }

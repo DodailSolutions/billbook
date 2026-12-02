@@ -14,6 +14,7 @@ import { HomePricingSection } from './_components/HomePricingSection'
 import Footer from '@/components/Footer'
 import { createClient } from '@/lib/supabase/server'
 import { PublicHeaderAuth } from '@/components/PublicHeaderAuth'
+import { getPublicAuthPortalState } from '@/app/(auth)/actions'
 import { RegionSwitcher } from '@/components/RegionSwitcher'
 import { getRegionalCMS } from './(superadmin)/admin/cms/actions'
 
@@ -53,17 +54,19 @@ export default async function Home() {
     let proSlug = 'professional'
     let enterpriseSlug = 'enterprise'
     let isAuthenticated = false
+    let portalRoute = '/dashboard'
     let cms: any = null
     let allPlans: any[] = []
 
     try {
-        const [supabase, cmsData] = await Promise.all([
+        const [supabase, cmsData, authState] = await Promise.all([
             createClient(),
-            getRegionalCMS('IN').catch(() => null)
+            getRegionalCMS('IN').catch(() => null),
+            getPublicAuthPortalState().catch(() => ({ authenticated: false, portalRoute: '/dashboard' })),
         ])
         cms = cmsData
-        const { data: { user } } = await supabase.auth.getUser()
-        isAuthenticated = !!user
+        isAuthenticated = authState.authenticated
+        portalRoute = authState.portalRoute
 
         const { data: plans } = await supabase
             .from('subscription_plans')
@@ -145,7 +148,7 @@ export default async function Home() {
 
                         <div className="flex items-center gap-2 sm:gap-3">
                             <RegionSwitcher />
-                            <PublicHeaderAuth initialAuthenticated={isAuthenticated} />
+                            <PublicHeaderAuth initialAuthenticated={isAuthenticated} initialPortalRoute={portalRoute} />
                         </div>
                     </div>
                 </div>

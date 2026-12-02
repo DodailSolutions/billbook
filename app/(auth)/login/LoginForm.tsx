@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -44,6 +44,12 @@ export default function LoginForm({ message, redirect: redirectUrl }: { message?
     const [showPassword, setShowPassword] = useState(false)
     const [errors, setErrors] = useState<FormErrors>({})
     const [touched, setTouched] = useState<Record<string, boolean>>({})
+
+    useEffect(() => {
+        if (typeof window !== 'undefined' && window.location.hash.includes('type=recovery')) {
+            window.location.replace('/reset-password' + window.location.hash)
+        }
+    }, [])
 
     const validateField = (field: string, value: string): string | undefined => {
         switch (field) {
@@ -144,13 +150,24 @@ export default function LoginForm({ message, redirect: redirectUrl }: { message?
                     </p>
                 </div>
 
-                {/* Server error message */}
-                {message && (
-                    <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex gap-3 animate-in fade-in-50 text-xs text-rose-800 font-semibold">
-                        <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
-                        <div>{message}</div>
-                    </div>
-                )}
+                {/* Server status / error message */}
+                {message && (() => {
+                    const isSuccess = /success|updated|verified|confirmed|sent/i.test(message)
+                    return (
+                        <div className={`p-4 border rounded-2xl flex gap-3 animate-in fade-in-50 text-xs font-semibold ${
+                            isSuccess
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                : 'bg-rose-50 border-rose-200 text-rose-800'
+                        }`}>
+                            {isSuccess ? (
+                                <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                            ) : (
+                                <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                            )}
+                            <div>{message}</div>
+                        </div>
+                    )
+                })()}
 
                 {/* General error */}
                 {errors.general && (

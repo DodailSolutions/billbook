@@ -1,5 +1,8 @@
 import LoginForm from './LoginForm'
 import { createClient } from '@/lib/supabase/server'
+import { resolveUserPortalContext } from '@/lib/auth-routing'
+import { PASSWORD_RECOVERY_COOKIE, isRecoverySessionAccessToken } from '@/lib/auth-recovery'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 export const dynamic = 'force-dynamic'
@@ -8,10 +11,19 @@ export default async function LoginPage(props: {
     searchParams: Promise<{ message?: string, error?: string, error_description?: string, redirect?: string }> 
 }) {
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const [{ data: { user } }, { data: { session } }, cookieStore] = await Promise.all([
+        supabase.auth.getUser(),
+        supabase.auth.getSession(),
+        cookies(),
+    ])
 
-    if (user) {
-        redirect('/dashboard')
+    const inRecovery =
+        cookieStore.get(PASSWORD_RECOVERY_COOKIE)?.value === '1' ||
+        isRecoverySessionAccessToken(session?.access_token)
+
+    if (user && !inRecovery) {
+        const portalCtx = await resolveUserPortalContext(supabase, user)
+        redirect(portalCtx.portalRoute)
     }
 
     const searchParams = await props.searchParams

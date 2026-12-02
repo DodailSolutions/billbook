@@ -1,6 +1,7 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createAdminClient } from '@/lib/supabase/server'
+import { resolveUserPortalContext } from '@/lib/auth-routing'
 import type { DashboardStats, MonthlyData, RecentInvoice, TopClient, ExpenseCategory } from '@/lib/types'
 
 const EXPENSE_COLORS = ['#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#6366f1', '#ef4444', '#06b6d4']
@@ -34,11 +35,17 @@ export async function getDashboardStats(): Promise<DashboardStats> {
             return emptyStats
         }
 
+        const portalCtx = await resolveUserPortalContext(supabase, user)
+        const targetUserId = portalCtx.employerId || user.id
+        const db = (portalCtx.employerId && process.env.SUPABASE_SERVICE_ROLE_KEY)
+            ? await createAdminClient()
+            : supabase
+
         // Fetch all invoices with customer info + updated_at for payment time calc
-        const { data: invoices, error } = await supabase
+        const { data: invoices, error } = await db
             .from('invoices')
             .select('id, invoice_number, total, status, invoice_date, amount_paid, updated_at, customers(name)')
-            .eq('user_id', user.id)
+            .eq('user_id', targetUserId)
             .order('invoice_date', { ascending: false })
 
         if (error || !invoices) {
@@ -49,10 +56,10 @@ export async function getDashboardStats(): Promise<DashboardStats> {
         // Fetch expenses with category join (graceful — table may not be migrated yet)
         type ExpenseRow = { expense_date: string; total_amount: number; expense_categories: { category_name: string } | null }
         let expensesData: ExpenseRow[] = []
-        const { data: exp, error: expError } = await supabase
+        const { data: exp, error: expError } = await db
             .from('expenses')
             .select('expense_date, total_amount, expense_categories(category_name)')
-            .eq('user_id', user.id)
+            .eq('user_id', targetUserId)
         if (!expError && exp) {
             expensesData = exp as unknown as ExpenseRow[]
         }

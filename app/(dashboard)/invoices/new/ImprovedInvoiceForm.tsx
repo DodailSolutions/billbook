@@ -14,6 +14,7 @@ import {
   Building2, Briefcase, Repeat, MapPin, CalendarDays, Users2, PartyPopper
 } from 'lucide-react'
 import { createInvoice } from '../actions'
+import { createProformaInvoice } from '@/lib/advanced-invoice-actions'
 import { linkLeadToInvoice } from '@/lib/crm-actions'
 import { saveItemFromInvoice, deleteSavedItem as deleteSavedItemAction } from '../../items/actions'
 import { createOrganizationAction } from '@/app/(dashboard)/organizations/actions'
@@ -92,6 +93,7 @@ interface ImprovedInvoiceFormProps {
   initialAmount?: number
   initialTitle?: string
   initialLeadId?: string
+  initialDocumentType?: 'standard' | 'proforma'
   businessProfile?: {
     businessType: string
     metadata?: Record<string, any>
@@ -109,11 +111,14 @@ export function ImprovedInvoiceForm({
   initialAmount,
   initialTitle,
   initialLeadId,
+  initialDocumentType = 'standard',
   businessProfile
 }: ImprovedInvoiceFormProps) {
   const safeInitialCustomers = initialCustomers || []
   const savedItems = rawSavedItems || []
   const inventoryItems = rawInventoryItems || []
+  const [documentKind, setDocumentKind] = useState<'standard' | 'proforma'>(initialDocumentType)
+  const [proformaValidUntil, setProformaValidUntil] = useState('')
 
   // Event Management vertical detection
   const isEventVertical = businessProfile?.businessType === 'event_management' || 
@@ -482,7 +487,33 @@ export function ImprovedInvoiceForm({
         show_bank_details_when_paid: formData.show_bank_details_when_paid,
       }
 
-      const result = await createInvoice(invoiceData)
+      let result: { success: boolean; invoiceId?: string; error?: string }
+
+      if (documentKind === 'proforma') {
+        const proformaRes = await createProformaInvoice({
+          customer_id: formData.customer_id,
+          invoice_date: formData.invoice_date,
+          proforma_valid_until: proformaValidUntil || formData.due_date || undefined,
+          gst_percentage: gstPercentage,
+          supply_type: formData.supply_type,
+          notes: compiledNotes || undefined,
+          items: items.map(item => ({
+            description: item.description,
+            quantity: item.quantity,
+            unit_price: item.unit_price,
+            hsn_sac_code: item.hsn_sac_code || undefined,
+            hsn_sac_type: (item.hsn_sac_type as 'HSN' | 'SAC') || undefined,
+            gst_rate: item.gst_rate,
+          })),
+        })
+        result = {
+          success: proformaRes.success,
+          invoiceId: proformaRes.invoice_id,
+          error: proformaRes.error,
+        }
+      } else {
+        result = await createInvoice(invoiceData)
+      }
 
       if (result.success && result.invoiceId) {
         if (initialLeadId) {
@@ -1075,11 +1106,37 @@ export function ImprovedInvoiceForm({
                     </div>
                   </div>
 
+                  {/* Document Type: Tax Invoice vs Quote / Proforma */}
+                  <div className="grid grid-cols-2 gap-3 p-1.5 bg-slate-100 rounded-xl border border-slate-200/80">
+                    <button
+                      type="button"
+                      onClick={() => setDocumentKind('standard')}
+                      className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        documentKind === 'standard'
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      GST Tax Invoice
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDocumentKind('proforma')}
+                      className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        documentKind === 'proforma'
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Quote / Proforma Invoice
+                    </button>
+                  </div>
+
                   {/* Dates */}
                   <div className="grid md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label className="text-sm font-semibold text-gray-900">
-                        Invoice Date <span className="text-red-500">*</span>
+                        {documentKind === 'proforma' ? 'Quote Date' : 'Invoice Date'} <span className="text-red-500">*</span>
                       </label>
                       <Input
                         type="date"
@@ -1096,15 +1153,23 @@ export function ImprovedInvoiceForm({
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-sm font-semibold text-gray-900">Due Date</label>
+                      <label className="text-sm font-semibold text-gray-900">
+                        {documentKind === 'proforma' ? 'Valid Until (Quote Expiry)' : 'Due Date'}
+                      </label>
                       <Input
                         type="date"
-                        value={formData.due_date}
-                        onChange={(e) => setFormData({...formData, due_date: e.target.value})}
+                        value={documentKind === 'proforma' ? proformaValidUntil : formData.due_date}
+                        onChange={(e) =>
+                          documentKind === 'proforma'
+                            ? setProformaValidUntil(e.target.value)
+                            : setFormData({...formData, due_date: e.target.value})
+                        }
                         min={formData.invoice_date}
                       />
                       <p className="text-xs text-gray-500 flex items-center gap-1">
-                        Payment deadline for this invoice
+                        {documentKind === 'proforma'
+                          ? 'Quote validity deadline before conversion to Tax Invoice'
+                          : 'Payment deadline for this invoice'}
                       </p>
                     </div>
                   </div>
