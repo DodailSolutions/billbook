@@ -465,21 +465,196 @@ export async function updateEmployee(id: string, input: UpdateEmployeeInput): Pr
         }
     }
 
+    if (input.status && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        try {
+            const { data: empRow } = await supabase
+                .from('employees')
+                .select('employee_user_id, email')
+                .eq('id', id)
+                .eq('user_id', user.id)
+                .maybeSingle()
+
+            if (empRow?.employee_user_id) {
+                const admin = await createAdminClient()
+                await admin.auth.admin.updateUserById(empRow.employee_user_id, {
+                    ban_duration: input.status === 'active' ? 'none' : '876000h',
+                })
+                await admin
+                    .from('team_members')
+                    .update({ status: input.status === 'active' ? 'active' : 'suspended' })
+                    .eq('owner_id', user.id)
+                    .eq('user_id', empRow.employee_user_id)
+            }
+        } catch (syncErr) {
+            console.warn('[updateEmployee] auth/team status sync warning:', syncErr)
+        }
+    }
+
     revalidatePath('/payroll')
+    revalidatePath('/payroll/employees')
     revalidatePath(`/payroll/employees/${id}`)
     return { success: true }
 }
 
+async function syncEmployeeAuthBanAndTeamStatus(
+    orgUserId: string,
+    employeeUserId: string | null | undefined,
+    status: 'active' | 'inactive' | 'terminated'
+) {
+    if (!employeeUserId || !process.env.SUPABASE_SERVICE_ROLE_KEY) return
+    try {
+        const admin = await createAdminClient()
+        await admin.auth.admin.updateUserById(employeeUserId, {
+            ban_duration: status === 'active' ? 'none' : '876000h',
+        })
+        await admin
+            .from('team_members')
+            .update({
+                status: status === 'active' ? 'active' : status === 'terminated' ? 'removed' : 'suspended',
+            })
+            .eq('owner_id', orgUserId)
+            .eq('user_id', employeeUserId)
+    } catch (err) {
+        console.warn('[syncEmployeeAuthBanAndTeamStatus] non-fatal:', err)
+    }
+}
+
 export async function updateEmployeeStatus(id: string, status: 'active' | 'inactive' | 'terminated'): Promise<{ success: boolean; error?: string }> {
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const ctx = await getEffectiveOrgContext(supabase)
+    if (!ctx) return { success: false, error: 'Unauthorized' }
 
-    if (!user) return { success: false, error: 'Unauthorized' }
+    const portalCtx = await resolveUserPortalContext(supabase, ctx.user)
+    if (portalCtx.isEmployeePortalUser) {
+        return { success: false, error: 'Only administrators or HR can change employee status.' }
+    }
 
-    const { error } = await supabase.from('employees').update({ status }).eq('id', id).eq('user_id', user.id)
+    const { data: empRow } = await ctx.client
+        .from('employees')
+        .select('id, employee_user_id')
+        .eq('id', id)
+        .eq('user_id', ctx.orgUserId)
+        .maybeSingle()
+
+    if (!empRow) return { success: false, error: 'Employee not found' }
+
+    const { error } = await ctx.client
+        .from('employees')
+        .update({ status })
+        .eq('id', id)
+        .eq('user_id', ctx.orgUserId)
+
     if (error) return { success: false, error: error.message }
-    
+
+    await syncEmployeeAuthBanAndTeamStatus(ctx.orgUserId, empRow.employee_user_id, status)
+
     revalidatePath('/payroll')
+    revalidatePath('/payroll/employees')
+    return { success: true }
+}
+
+export async function changeEmployeePassword(id: string, newPassword: string): Promise<{ success: boolean; error?: string }> {
+    if (!newPassword || newPassword.length < 6) {
+        return { success: false, error: 'Password must be at least 6 characters.' }
+    }
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        return { success: false, error: 'Admin password reset requires SUPABASE_SERVICE_ROLE_KEY on the server.' }
+    }
+
+    const supabase = await createClient()
+    const ctx = await getEffectiveOrgContext(supabase)
+    if (!ctx) return { success: false, error: 'Unauthorized' }
+
+    const portalCtx = await resolveUserPortalContext(supabase, ctx.user)
+    if (portalCtx.isEmployeePortalUser) {
+        return { success: false, error: 'Only administrators or HR can change employee passwords.' }
+    }
+
+    const { data: empRow } = await ctx.client
+        .from('employees')
+        .select('id, employee_user_id')
+        .eq('id', id)
+        .eq('user_id', ctx.orgUserId)
+        .maybeSingle()
+
+    if (!empRow) return { success: false, error: 'Employee not found' }
+    if (!empRow.employee_user_id) {
+        return { success: false, error: 'This employee does not have login credentials configured yet.' }
+    }
+
+    const admin = await createAdminClient()
+    const { error } = await admin.auth.admin.updateUserById(empRow.employee_user_id, {
+        password: newPassword,
+    })
+
+    if (error) return { success: false, error: error.message }
+    return { success: true }
+}
+
+export async function deleteEmployee(id: string): Promise<{ success: boolean; error?: string }> {
+    const supabase = await createClient()
+    const ctx = await getEffectiveOrgContext(supabase)
+    if (!ctx) return { success: false, error: 'Unauthorized' }
+
+    const portalCtx = await resolveUserPortalContext(supabase, ctx.user)
+    if (portalCtx.isEmployeePortalUser) {
+        return { success: false, error: 'Only administrators or HR can delete employees.' }
+    }
+
+    const { data: empRow } = await ctx.client
+        .from('employees')
+        .select('id, employee_user_id, email')
+        .eq('id', id)
+        .eq('user_id', ctx.orgUserId)
+        .maybeSingle()
+
+    if (!empRow) return { success: false, error: 'Employee not found' }
+
+    if (empRow.employee_user_id) {
+        await ctx.client
+            .from('team_members')
+            .delete()
+            .eq('owner_id', ctx.orgUserId)
+            .eq('user_id', empRow.employee_user_id)
+    } else if (empRow.email) {
+        await ctx.client
+            .from('team_members')
+            .delete()
+            .eq('owner_id', ctx.orgUserId)
+            .ilike('email', empRow.email.trim())
+    }
+
+    const { error } = await ctx.client
+        .from('employees')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', ctx.orgUserId)
+
+    if (error) return { success: false, error: error.message }
+
+    // Clean up standalone employee auth account if they don't own a separate business
+    if (empRow.employee_user_id && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        try {
+            const admin = await createAdminClient()
+            const { data: prof } = await admin
+                .from('user_profiles')
+                .select('business_name, role')
+                .eq('id', empRow.employee_user_id)
+                .maybeSingle()
+
+            const isSeparateOwner = Boolean(prof?.business_name) || ['super_admin', 'superadmin'].includes((prof?.role || '').toLowerCase())
+            if (!isSeparateOwner) {
+                await admin.from('user_profiles').delete().eq('id', empRow.employee_user_id)
+                await admin.auth.admin.deleteUser(empRow.employee_user_id)
+            }
+        } catch (cleanupErr) {
+            console.warn('[deleteEmployee] auth cleanup non-fatal:', cleanupErr)
+        }
+    }
+
+    revalidatePath('/payroll')
+    revalidatePath('/payroll/employees')
+    revalidatePath('/team')
     return { success: true }
 }
 
